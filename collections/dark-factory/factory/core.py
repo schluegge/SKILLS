@@ -48,9 +48,15 @@ def now():
     return datetime.now(UTC).isoformat()
 
 
-def execute(argv, cwd, **kwargs):
+def process(argv, cwd, **kwargs):
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
-    p = subprocess.run(argv, cwd=cwd, env=env, capture_output=True, check=False, timeout=120, **kwargs)
+    return subprocess.run(
+        argv, cwd=cwd, env=env, capture_output=True, check=False, timeout=120, **kwargs
+    )
+
+
+def execute(argv, cwd, **kwargs):
+    p = process(argv, cwd, **kwargs)
     require(
         p.returncode == 0,
         (p.stderr or p.stdout).decode(errors="replace")[-2000:] or f"{argv[0]} failed",
@@ -130,7 +136,7 @@ def checkpoint(home, revision):
     git(home, "add", "-A")
     tree = git(home, "write-tree")
     oid = git(home, "commit-tree", tree, "-p", head(home), "-m", f"Goal {revision} checkpoint")
-    git(home, "update-ref", f"refs/factory/checkpoints/{revision}", oid)
+    git(home, "update-ref", "--no-deref", f"refs/factory/checkpoints/{revision}", oid, "")
     return oid
 
 
@@ -162,8 +168,23 @@ def pivot(home, state, args):
         not spec.is_symlink() and (not spec.exists() or spec.is_dir()),
         "Restore a normal specifications directory before changing goals",
     )
-    snapshot = checkpoint(home, old["revision"])
     version = old["revision"] + 1
+    dest = f"refs/heads/goal-{version}"
+    save = f"refs/factory/checkpoints/{old['revision']}"
+    # An existing checkpoint may be evidence of an interrupted attempt. Do not stage
+    # owner files until the ordinary namespace checks pass. This does not reserve refs.
+    # for-each-ref omits dangling symbolic refs. symbolic-ref distinguishes a
+    # non-symbolic name (1) from a resolved or damaged alias without following it.
+    exact = (dest, save, "refs/factory/checkpoints", "refs/factory")
+    for ref in exact:
+        check = process(["git", "symbolic-ref", "--quiet", "--no-recurse", ref], home / "project")
+        require(check.returncode != 0, f"Pivot destination already occupied: {ref}")
+        require(check.returncode == 1, f"Cannot inspect reference {ref}")
+    for ref in git(home, "for-each-ref", "--format=%(refname)", dest, "refs/factory").splitlines():
+        # Component boundaries matter: goal-20 and earlier checkpoints are unrelated.
+        if ref in exact or ref.startswith((dest + "/", save + "/")):
+            raise ValueError(f"Pivot destination already occupied: {ref}")
+    snapshot = checkpoint(home, old["revision"])
     target = source.get("checkpoint", snapshot)
     # First move to the identical saved tree so Git can switch away from dirty work safely.
     git(home, "switch", "-c", f"goal-{version}", snapshot)
@@ -175,6 +196,16 @@ def pivot(home, state, args):
             git(home, "switch", "--detach", snapshot)
             git(home, "branch", "-D", f"goal-{version}")
             git(home, "switch", "-C", f"goal-{old['revision']}", snapshot)
+            # The rollback succeeded; the original goal branch now retains the capture.
+            # Remove only this call's unpublished savepoint so a refused restore can retry.
+            require(
+                git(home, "branch", "--show-current") == f"goal-{old['revision']}"
+                and head(home) == snapshot,
+                "Rollback is not at the captured goal; preserve the checkpoint",
+            )
+            check = process(["git", "symbolic-ref", "--quiet", "--no-recurse", save], home / "project")
+            require(check.returncode == 1, "Checkpoint is no longer an ordinary ref; preserve it")
+            git(home, "update-ref", "--no-deref", "-d", save, snapshot)
             raise
     old["checkpoint"] = snapshot
     rev = new_revision(version, title, criteria)
