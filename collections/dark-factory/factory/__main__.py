@@ -1,0 +1,286 @@
+"""Entrypoint for python -m factory and the standalone dark.pyz."""
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+import urllib.error
+from pathlib import Path
+
+from . import core, harness, intelligence, operations, vendor
+from .core import git, head, latest, load, now, require, write
+
+
+def parser():
+    p = argparse.ArgumentParser(
+        prog="dark", description="Versioned product goals, research and isolated delivery"
+    )
+    p.add_argument(
+        "--home",
+        type=Path,
+        default=Path(os.environ.get("DARK_FACTORY_HOME", ".factory")),
+        help="private control directory, separate from legacy and builder workspaces",
+    )
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    def action(verb, info, version=False, confirm=False):
+        a = sub.add_parser(verb, help=info)
+        if version:
+            a.add_argument("--rev", type=int, required=True, help="expected current goal number")
+        if confirm:
+            a.add_argument(
+                "--confirmed", action="store_true", help="user explicitly chose this direction"
+            )
+        return a
+
+    for cmd in ("init", "change", "explore"):
+        a = action(
+            cmd,
+            {
+                "init": "create project",
+                "change": "apply complete new brief",
+                "explore": "preview complete new brief",
+            }[cmd],
+            cmd == "change",
+            cmd == "change",
+        )
+        a.add_argument("goal")
+        a.add_argument(
+            "--need",
+            action="append",
+            default=[],
+            metavar="KEY=OUTCOME",
+            help="repeat for every requirement to keep",
+        )
+        if cmd == "init":
+            a.add_argument("--adapter", type=Path, help="trusted language probes and build checks")
+            a.add_argument("--profile", choices=["python", "node"], action="append")
+            a.add_argument(
+                "--offline", action="store_true", help="initialize without downloads or online probes"
+            )
+    a = action("preflight", "probe local tools and public examples")
+    a.add_argument("--install", action="store_true")
+    a.add_argument("--offline", action="store_true")
+    action("run", "summarize the current outcome and next step")
+    action("history", "show revision history")
+    action("restore", "resume a checkpoint as a new revision", True, True).add_argument(
+        "number", type=int
+    )
+    action("excavate", "read a legacy inventory without running the project").add_argument(
+        "source", type=Path
+    )
+    action("evaluate", "compare paired writing style runs").add_argument("file")
+    action("strategies", "list open-ended reuse methods")
+    for cmd in ("record", "scout", "choose"):
+        a = action(
+            cmd,
+            {
+                "record": "save an artifact",
+                "scout": "ingest a complete search page",
+                "choose": "save a reuse assessment",
+            }[cmd],
+            True,
+        )
+        a.add_argument("key")
+        if cmd == "record":
+            a.add_argument(
+                "kind",
+                choices=[
+                    "brief",
+                    "risk",
+                    "task",
+                    "decision",
+                    "scenario",
+                    "outcome",
+                    "observation",
+                    "design",
+                    "contract",
+                ],
+            )
+            a.add_argument("summary")
+        else:
+            a.add_argument("file")
+        a.add_argument("--needs", action="append", default=[])
+        a.add_argument("--after", action="append", default=[])
+    for cmd in ("vendor", "upstream"):
+        a = action(
+            cmd,
+            "import approved files"
+            if cmd == "vendor"
+            else "inspect changes to selected upstream paths",
+            True,
+        )
+        a.add_argument("key")
+        a.add_argument("source", type=Path)
+    a = action("assess", "attach technical review to each hit", True)
+    a.add_argument("key")
+    a.add_argument("file")
+    a = action("resolve", "retire an obsolete record with a reason", True)
+    a.add_argument("key")
+    a.add_argument("reason")
+    a = action("query", "send explicit public search terms through MCP and retain the result", True)
+    a.add_argument("key")
+    a.add_argument("provider", choices=harness.PROVIDERS)
+    a.add_argument("tool")
+    a.add_argument("arguments")
+    a.add_argument("--needs", action="append", default=[])
+    a.set_defaults(after=[])
+    a = action("worker", "run an isolated project command without controller files", True)
+    a.add_argument("command", nargs=argparse.REMAINDER)
+    action("save", "create a checked commit", True).add_argument("message")
+    action("health", "rerun deployed checks and detect live content drift")
+    a = action("compare", "check a permitted reference in a separate read-only sandbox", True)
+    a.add_argument("reference", type=Path)
+    a.add_argument("original", type=json.loads)
+    a.add_argument("candidate", type=json.loads)
+    a.add_argument("cases")
+    action("verify", "run project and protected checks on the saved tree", True)
+    action("release", "activate the verified tree locally", True)
+    action("rollback", "recover the previous local release", True, True)
+    return p
+
+
+def dispatch(home, state, args):
+    rev = latest(state)
+    cmd = args.cmd
+    if hasattr(args, "rev"):
+        require(args.rev == rev["revision"], "Goal changed. Stop stale work and read the new brief.")
+    if cmd == "upstream":
+        return vendor.inspect(home, rev, args)
+    if cmd == "compare":
+        return operations.compare(home, args.reference, args.original, args.candidate, args.cases)
+    if cmd == "health":
+        return operations.health(home, state)
+    if cmd == "history":
+        return {**state, "releases": {k: x["proof"] for k, x in state.get("releases", {}).items()}}
+    if cmd == "run":
+        out = core.summary(state)
+        out["project"] = str(home / "project")
+        readiness = home / "readiness.json"
+        out["environment"] = load(readiness)["state"] if readiness.exists() else "unchecked"
+        return out
+    if cmd == "preflight":
+        require(
+            not (args.install and args.offline), "Use --install with network or --offline to inspect"
+        )
+        if args.install:
+            harness.install(home, state["profiles"])
+        return harness.preflight(home, state["profiles"], args.offline)
+    if cmd in {"change", "restore", "explore"}:
+        result = core.pivot(home, state, args)
+        if cmd != "explore":
+            operations.goal_doc(home, latest(state))
+        return result
+    if cmd == "release":
+        return operations.release(home, state)
+    if cmd == "rollback":
+        return operations.rollback(home, state, args)
+    rev.pop("verified", None)
+    if cmd == "vendor":
+        return vendor.capture(home, rev, args)
+    if cmd == "record":
+        return core.record(rev, args, args.kind, args.summary)
+    if cmd == "resolve":
+        require(args.key in rev["records"] and args.reason.strip(), "Provide a key and reason")
+        core.invalidate(rev, args.key)
+        rev["records"][args.key].update(status="retired", reason=args.reason)
+        return {"retired": args.key}
+    if cmd == "scout":
+        return intelligence.scout(rev, args, load(args.file))
+    if cmd == "assess":
+        return intelligence.assess(rev, args)
+    if cmd == "choose":
+        return intelligence.choose(rev, args)
+    if cmd == "query":
+        return intelligence.audit(home, rev, args)
+    if cmd == "worker":
+        require(
+            git(home, "branch", "--show-current") == f"goal-{rev['revision']}",
+            "Unexpected project branch",
+        )
+        argv = args.command[1:] if args.command[:1] == ["--"] else args.command
+        code, out, err = operations.sandbox(home, home / "project", argv, write_access=True)
+        require(code == 0, f"Worker failed ({code}): {(out + err)[-2000:]}")
+        return {"output": out, "diagnostics": err}
+    if cmd == "save":
+        require(
+            git(home, "branch", "--show-current") == f"goal-{rev['revision']}",
+            "Unexpected project branch",
+        )
+        require(args.message.strip(), "Describe the change")
+        git(home, "add", "-A")
+        git(home, "commit", "-m", args.message)
+        return {"commit": head(home)}
+    if cmd == "verify":
+        return operations.verify(home, state)
+    raise ValueError("Unknown command")
+
+
+def execute(args):
+    home = args.home.resolve()
+    if args.cmd == "excavate":
+        return intelligence.excavate(args.source)
+    if args.cmd == "evaluate":
+        return intelligence.evaluate(args.file)
+    if args.cmd == "strategies":
+        return json.loads(harness.asset("strategies.json"))
+    path = home / "state.json"
+    if args.cmd != "init":
+        require(path.is_file(), "No control directory here. Initialize a new workspace first.")
+    with core.locked(home):
+        if args.cmd == "init":
+            require(
+                not any(x.name != "lock" for x in home.iterdir()),
+                "Existing workspace. Use run, change or a new home.",
+            )
+            rev = core.new_revision(1, args.goal, core.needs(args))
+            profiles = args.profile or ([] if args.adapter else ["python"])
+            if args.adapter:
+                extra = harness.parse_adapter(load(args.adapter))
+                write(home / "adapter.json", extra)
+                profiles.append("adapter")
+            state = {"version": 1, "profiles": profiles, "revisions": [rev]}
+            operations.init_repo(home, state)
+            write(path, state)
+            if not args.offline:
+                harness.install(home, state["profiles"])
+                harness.preflight(home, state["profiles"])
+            args.cmd = "run"
+            return dispatch(home, state, args)
+        state = load(path)
+        # Revoke an old verdict *before* running verification, even if a check fails.
+        if args.cmd == "verify" and args.rev == latest(state)["revision"]:
+            latest(state).pop("verified", None)
+            write(path, state)
+        out = dispatch(home, state, args)
+        if args.cmd not in {"history", "run", "explore", "preflight", "health", "compare", "upstream"}:
+            latest(state)["events"].append({"action": args.cmd, "time": now()})
+            write(path, state)
+        return out
+
+
+def main():
+    args = parser().parse_args()
+    try:
+        result = execute(args)
+    except (
+        ValueError,
+        OSError,
+        KeyError,
+        TypeError,
+        subprocess.SubprocessError,
+        urllib.error.URLError,
+    ) as exc:
+        print(json.dumps({"error": str(exc)}), file=sys.stderr)
+        return 1
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    if args.cmd == "compare" and not result["equivalent"]:
+        return 2
+    if args.cmd == "preflight" and result["state"] == "blocked":
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

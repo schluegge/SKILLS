@@ -1,0 +1,72 @@
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class Skills(unittest.TestCase):
+    def test_contract(self):
+        manifest = json.loads((ROOT / "bundles.json").read_text())
+        self.assertEqual(
+            set(manifest),
+            {
+                "shared",
+                "harness",
+                "discovery",
+                "archaeology",
+                "intelligence",
+                "engineering",
+                "assurance",
+                "operations",
+            },
+        )
+        names = [n for group in manifest.values() for n in group]
+        self.assertEqual(len(names), len(set(names)))
+        self.assertEqual(set(names), {x.parent.name for x in (ROOT / "skills").glob("*/SKILL.md")})
+        for name in names:
+            content = (ROOT / "skills" / name / "SKILL.md").read_text()
+            self.assertTrue(content.startswith("---\nname: " + name + "\ndescription: Use when "), name)
+            self.assertIn("GUIDE.md", content)
+            self.assertIn("## Result", content)
+            self.assertGreater(len(content.split()), 75, name)
+            self.assertNotIn("superpowers", content.lower())
+
+    def test_portable(self):
+        with tempfile.TemporaryDirectory() as d:
+            base = Path(d)
+            subprocess.run(
+                [sys.executable, "scripts/package.py", str(base)],
+                cwd=ROOT,
+                check=True,
+                capture_output=True,
+            )
+            self.assertEqual(len(list(base.glob("*.zip"))), 8)
+            for bundle in base.glob("*.zip"):
+                target = base / bundle.stem
+                with zipfile.ZipFile(bundle) as z:
+                    z.extractall(target)
+                data = json.loads((target / "bundles.json").read_text())
+                self.assertEqual(
+                    {p.parent.name for p in target.glob("skills/*/SKILL.md")},
+                    {n for g in data.values() for n in g},
+                )
+                self.assertTrue((target / "GUIDE.md").is_file())
+                self.assertTrue((target / "skills/run-factory/SKILL.md").is_file())
+                result = subprocess.run(
+                    [sys.executable, "dark.pyz", "strategies"],
+                    cwd=target,
+                    check=True,
+                    capture_output=True,
+                )
+                self.assertIn("vendoring", result.stdout.decode())
+                subprocess.run(
+                    [sys.executable, "dark.pyz", "init", "Local", "--offline"],
+                    cwd=target,
+                    check=True,
+                    capture_output=True,
+                )

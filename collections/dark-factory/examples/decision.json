@@ -1,0 +1,13 @@
+{
+  "survey":"timing",
+  "index":0,
+  "mode":"learn",
+  "origin":"example/reminders@abc123",
+  "strategy":"learn the behavior and use native date handling",
+  "reason":"The proposed implementation cannot be imported. Preserve the independently specified rule.",
+  "alternative":"adopt the scheduling service",
+  "cost":"One local timezone dependency and ongoing timezone updates.",
+  "updates":"Review upstream date rules before changing time calculations.",
+  "exit":"Replace the calendar adapter and rerun boundary cases.",
+  "evidence":"Synthetic example only. Replace with exact research citations."
+}

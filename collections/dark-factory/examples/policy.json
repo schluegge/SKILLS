@@ -1,0 +1,14 @@
+{
+  "revision":1,
+  "allow_release":false,
+  "checks":[
+    {
+      "name":"consumer sees the reminder",
+      "covers":["alert"],
+      "command":["python","src/remind.py"],
+      "stdin":"Ada\n",
+      "exit":0,
+      "stdout":"Reminder for Ada\n"
+    }
+  ]
+}

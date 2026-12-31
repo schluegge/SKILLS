@@ -1,0 +1,6 @@
+{
+  "provider": "synthetic example",
+  "query": "reminder timing",
+  "coverage": "one fictional example for learning the format",
+  "hits": [{"repo":"example/reminders","license":"unknown"}]
+}

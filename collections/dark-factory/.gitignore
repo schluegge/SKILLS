@@ -1,0 +1,12 @@
+.tools/
+.node/
+.venv/
+.dist/
+dist/
+.smoke/
+.factory/
+*.egg-info/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/

@@ -1,0 +1,77 @@
+{
+  "shared": [
+    "init-factory",
+    "preflight",
+    "run-factory"
+  ],
+  "harness": [
+    "inspect-environment",
+    "provision-toolchain",
+    "verify-capabilities",
+    "initialize-repository",
+    "configure-automation",
+    "enforce-architecture",
+    "repair-environment",
+    "evaluate-tooling"
+  ],
+  "discovery": [
+    "discover-problem",
+    "challenge-assumptions",
+    "investigate-alternatives",
+    "validate-value",
+    "define-goal",
+    "challenge-goal",
+    "explore-pivot",
+    "change-goal",
+    "assess-impact",
+    "restore-goal"
+  ],
+  "archaeology": [
+    "excavate-repository",
+    "recover-intent",
+    "extract-domain-knowledge",
+    "characterize-behavior",
+    "classify-findings",
+    "reconstruct-specification"
+  ],
+  "intelligence": [
+    "map-problem-space",
+    "scout-solutions",
+    "scout-repositories",
+    "scout-history",
+    "extract-patterns",
+    "scout-failures",
+    "compare-solutions",
+    "assess-reuse",
+    "scout-reuse-strategies",
+    "map-integration-options",
+    "evaluate-ownership",
+    "choose-reuse-strategy",
+    "evaluate-exit-strategy"
+  ],
+  "engineering": [
+    "design-architecture",
+    "plan-execution",
+    "prototype-integration",
+    "capture-behavior",
+    "port-native",
+    "compose-solutions",
+    "build-gap",
+    "diagnose-failure",
+    "manage-divergence"
+  ],
+  "assurance": [
+    "pre-mortem",
+    "design-scenarios",
+    "verify-equivalence",
+    "review-quality",
+    "verify-independently"
+  ],
+  "operations": [
+    "release-or-revert",
+    "track-upstream",
+    "detect-drift",
+    "learn-from-outcomes",
+    "evaluate-skills"
+  ]
+}

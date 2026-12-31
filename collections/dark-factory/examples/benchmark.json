@@ -1,0 +1,4 @@
+[
+  {"case":"fixture-a","profile":"concise","passed":true,"tokens":1000,"cost":2.4,"seconds":12,"retries":0,"regressions":0},
+  {"case":"fixture-a","profile":"compressed","passed":false,"tokens":650,"cost":1.8,"seconds":9,"retries":2,"regressions":1}
+]

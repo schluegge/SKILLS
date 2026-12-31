@@ -1,0 +1,50 @@
+{
+  "scope": "Open catalogue. Combine methods across axes. Add newly discovered strategies with evidence and maintenance instructions.",
+  "acquisition": {
+    "package": "Resolve a published version and lock its transitive dependencies.",
+    "git-dependency": "Pin an immutable upstream revision in a package manager.",
+    "submodule": "Record an external commit. Verify recursive checkout, offline availability and CI access. Materialize before the local snapshot gate.",
+    "subtree": "Import a directory with Git history or squash and track its upstream. Probe git-subtree separately.",
+    "vendoring": "Check in a reproducible snapshot and retain notices, source revision and refresh recipe.",
+    "selective-vendoring": "Calculate the transitive file closure including platform data and license notices.",
+    "fork": "Maintain independent changes on top of upstream. Budget for rebasing and releases.",
+    "mirror": "Synchronize the authorized upstream into a controlled registry or repository.",
+    "workspace": "Share an internal package across applications with explicit boundaries.",
+    "source-sync": "Use a transformation pipeline such as Copybara for selected upstream paths.",
+    "binary": "Consume verified, pinned executables, library artifacts or container images."
+  },
+  "integration": {
+    "configure": "Use a supported setting, feature flag or product.",
+    "native": "Use the target language's supported interface.",
+    "static-link": "Embed at build time. Rebuild consumers after security updates.",
+    "dynamic-link": "Verify runtime ABI and deployment compatibility.",
+    "ffi": "Define ownership, threading, errors, memory and calling convention at the boundary.",
+    "bindings": "Generate and test idiomatic interfaces from a pinned foreign declaration.",
+    "wasm": "Use a component interface and check host imports, resource and platform constraints.",
+    "embed": "Ship a runtime with a bounded extension surface.",
+    "cli": "Compose processes with documented exit codes and stable output.",
+    "subprocess": "Stream framed messages with cancellation, backpressure and timeouts.",
+    "sidecar": "Deploy an adjacent process and test restarts and version skew.",
+    "service": "Check remote API cost, data handling, failure semantics and offline needs.",
+    "plugin": "Reuse an existing host's supported extension mechanism.",
+    "adapter": "Hide supplier-specific details behind a testable local interface."
+  },
+  "evolution": {
+    "patch-series": "Keep ordered patches on a clean baseline and test replay on upstream changes.",
+    "cherry-pick": "Bring selected fixes with history, prerequisites and attribution.",
+    "upstream": "Prepare a fix for the upstream maintainer. Obtain authorization before sending.",
+    "extract": "Move a capability with its dependent rules and tests.",
+    "transpile": "Translate supported constructs mechanically and test runtime semantics.",
+    "semantic-port": "Implement the intended behavior natively and compare both implementations.",
+    "continuous-port": "Classify each upstream change against local intent and replay applicable fixes.",
+    "generate": "Pin a schema, generator and regeneration command. Detect generated drift.",
+    "template": "Instantiate an approved scaffold and record how to receive future changes.",
+    "specialize": "Limit a component to the required cases and document discarded behavior."
+  },
+  "knowledge": [
+    "algorithms", "architecture", "data contracts", "protocols", "state machines", "test designs", "benchmarks", "error handling", "failure history"
+  ],
+  "comparison": [
+    "correctness", "effort", "maintenance", "performance", "deployment", "supply chain", "rights", "upstream health", "verification", "replacement cost"
+  ]
+}

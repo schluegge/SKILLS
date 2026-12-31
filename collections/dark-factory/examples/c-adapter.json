@@ -1,0 +1,15 @@
+{
+  "name":"c17",
+  "probes":[
+    {
+      "id":"compiler",
+      "command":["gcc","-std=c17","-Werror","-fsyntax-only","-x","c","-"],
+      "stdin":"int main(void) { return 0; }\n",
+      "invalid_stdin":"int =;\n"
+    }
+  ],
+  "checks":[
+    ["gcc","-std=c17","-Wall","-Wextra","-Werror","-fsyntax-only","src/main.c"],
+    ["sh","-ec","gcc -std=c17 -Wall -Werror tests/check.c -o /tmp/test && /tmp/test"]
+  ]
+}

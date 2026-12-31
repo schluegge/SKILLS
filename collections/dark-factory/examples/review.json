@@ -1,0 +1,13 @@
+[
+  {
+    "index":0,
+    "relevant":true,
+    "reason":"The example covers reminder timing.",
+    "source":"example/reminders@abc123/src/calendar.py#L20",
+    "symbol":"next_reminder",
+    "tests":"tests/test_calendar.py#L22",
+    "issues":"example/reminders#3",
+    "license":"unknown",
+    "finding":"Dates that cross midnight need an explicit local time zone."
+  }
+]
