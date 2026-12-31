@@ -19,6 +19,8 @@ Only the trusted controller owns state.json, hooks, immutable-by-convention rese
 
 Use `run` to reconcile the next step with the user's intent. Read `history` for dependencies and provenance. The number in `--rev` is the current goal revision. Check it before every write. Every command emits JSON, with errors on stderr. A blocked preflight returns 2. A rejected operation returns 1.
 
+If `run` reports `recover-project-branch`, the persisted goal and Git checkout disagree. Pause work; preserve both branch histories, checkpoints and pending files. Inspect the expected and actual branches in `recovery`. If Git's root cannot be verified as the actual project, the branch is unknown and guidance drift is not inspected. Reconcile the exact checkpoint with the intended goal before retrying. Do not use `sync-guidance` as branch recovery. Only `run`, `history`, `recap` and independent live-release `health` remain available in that control directory until the branch agrees. The controller does not automatically move branches or discard work.
+
 ## Remember the person and the problem
 
 At every task start, change or handoff, the host reads `run` and the relevant history. Use `recap` for the private summary alone. Explain only the practical difference to the owner in chat. For example, “You wanted each person reminded once, even after rescheduling. We found a calendar setting that handles connected clients. I still need to check what happens after an offline edit.” Never expect them to maintain files, remember a technical decision or repeat accessible information.
