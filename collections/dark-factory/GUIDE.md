@@ -41,6 +41,10 @@ The host maintains project documentation. The controller generates only project/
 
 Use `run` to detect managed drift. Inspect the differences, preserve legitimate constraints and run `sync-guidance --rev N`. It copies changed files to private guidance-backups/ before restoring managed content. Do this for older workspaces too. Recover the brief from history, frame it and reassess older choices before relying on them. Never use this command on a legacy site. Check applicable nested instructions, README, design notes, examples and runbooks separately. Review these documents on return, after changes and before handoff. Respect binding host instructions. Correct obsolete guidance in scope, preserve the reason in history, rerun documented commands and include the result in the next save. The controller cannot detect semantic conflicts in arbitrary prose.
 
+## Generated Node CI
+
+The Node profile uses the built-in Node 24 test runner with process isolation. At least one registered `node:test` case must pass. A script that merely exits zero, an empty suite, a skipped or TODO case, or a filter that runs nothing cannot satisfy this check alone. Express script-level checks as named tests, or choose an appropriate adapter. Passing this smoke check does not establish that the required product behavior ran: verify that separately with independent scenarios.
+
 ## Standalone use
 
 Read bundles.json. Use just the installed skills. Hand off a brief, inventory, research record, tested component, verdict or operating report when another bundle is absent. Reuse an existing handoff if supplied. Discovery and archaeology work without initialization. For advice, an existing product or a configuration-only resolution, give the user the outcome and stop. No deployment steps are needed.
