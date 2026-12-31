@@ -3,7 +3,7 @@
     {
       "id": "dark-factory",
       "title": "Dark Factory",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "purpose": "Investigate a product idea, recover an existing project, find reusable solutions, build and verify changes, or reconsider a decision.",
       "entry": "run-factory",
       "dependencies": [
@@ -18,6 +18,12 @@
           "Separate the requested result from a suggested implementation. Recheck challenged decisions and test behavior after upstream changes.",
           "Preserve owner commitments, refresh project instructions and archive conflicting edits.",
           "Bring the original seven bundles and isolated controller into the shared catalogue."
+        ],
+        "2.0.0": [
+          "Compare maintaining, replacing, redesigning and eliminating existing work. Generate three concise decision pages and preserve older records.",
+          "Check public release metadata, stage isolated toolchains and bind verification to the environment. New Node profiles use TypeScript's native language server.",
+          "Map user behavior, inject test faults, run isolated competing implementations and verify exact integration batches.",
+          "Capture friction and propose skill improvements from blind paired experiments. Agent execution requires configured host adapters."
         ]
       }
     }

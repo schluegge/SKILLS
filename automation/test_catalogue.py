@@ -89,6 +89,10 @@ class TestCatalogue(unittest.TestCase):
             score(self.root, path)
 
     def test_private_identity(self):
+        service = "noreply@github.com"
+        privacy(f"GitHub <{service}>", "committer")
+        with self.assertRaisesRegex(ValueError, "email"):
+            privacy("owner" + service, "author")
         privacy("123+user@users.noreply.github.com", "author")
         with self.assertRaisesRegex(ValueError, "email"):
             privacy("owner" + "@" + "mail.invalid", "author")

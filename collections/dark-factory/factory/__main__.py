@@ -8,7 +8,7 @@ import sys
 import urllib.error
 from pathlib import Path
 
-from . import core, harness, intelligence, memory, operations, vendor
+from . import assurance, core, harness, intelligence, memory, operations, team, technology, vendor
 from .core import git, head, latest, load, now, require, write
 
 
@@ -59,17 +59,45 @@ def parser():
             a.add_argument("--adapter", type=Path, help="trusted language probes and build checks")
             a.add_argument("--profile", choices=["python", "node"], action="append")
             a.add_argument(
-                "--offline", action="store_true", help="initialize without downloads or online probes"
+                "--offline",
+                action="store_true",
+                help="initialize without downloads or online probes",
             )
     a = action("preflight", "probe local tools and public examples")
     a.add_argument("--install", action="store_true")
     a.add_argument("--offline", action="store_true")
+    action("experiment", "run blind paired trials and propose proven improvements", True).add_argument(
+        "file"
+    )
+    action("improve", "record friction and list pending proposals", True).add_argument(
+        "reason", nargs="?"
+    )
+    a = action("queue", "verify one to three integration commits", True)
+    a.add_argument("commits", nargs="+")
+    a.add_argument("--land", action="store_true")
+    action("compete", "run isolated candidate builders", True).add_argument("task")
+    action("review", "evaluate anonymous candidate trees", True)
+    for verb in ("feature-map", "rules", "mutate"):
+        action(verb, "map behavior, classify rules or run disposable mutations", True).add_argument(
+            "file"
+        )
+    action("inventory", "inspect installed and pinned versions")
+    a = action("freshness", "refresh public registry evidence")
+    a.add_argument("--offline", action="store_true")
+    a.add_argument("--force", action="store_true")
+    action("benchmark", "record a paired tool comparison", True).add_argument("file")
+    a = action("modernize", "stage, promote or restore isolated tools", True)
+    a.add_argument("operation", choices=["stage", "promote", "restore"])
+    a.add_argument("--locks", type=Path)
     action("run", "summarize the current outcome and next step")
     action("history", "show revision history")
     action("recap", "recover commitments, uncertainties and the reasons for recent changes")
     action("frame", "distinguish the desired outcome from proposed means", True, True).add_argument(
         "file"
     )
+    a = action("challenge", "compare the incumbent against a fresh design", True)
+    a.add_argument("key")
+    a.add_argument("reason")
     a = action("reopen", "revisit a solution when new evidence arrives", True)
     a.add_argument("key")
     a.add_argument("reason")
@@ -166,25 +194,67 @@ def dispatch(home, state, args):
         return {**state, "releases": {k: x["proof"] for k, x in state.get("releases", {}).items()}}
     if cmd == "recap":
         return memory.recap(state)
+    if cmd == "mutate":
+        return assurance.mutations(home, rev, load(args.file))
+    if cmd == "inventory":
+        return technology.inventory(home, state["profiles"])
+    if cmd == "freshness":
+        return technology.freshness(home, state["profiles"], args.offline, args.force)
     if cmd == "run":
         out = core.summary(state)
+        proof = rev.get("verified")
+        if proof and proof.get("environment") != technology.fingerprint(home, state["profiles"]):
+            out["next"] = "verify-independently"
+            out["environment_changed"] = True
+        versions = technology.freshness(home, state["profiles"], state.get("offline", True))
+        out["version_review"] = [k for k, v in versions.items() if v["current"] is False]
+        out["unknown_versions"] = [k for k, v in versions.items() if v["stale"]]
+        out["reconsider"] = [
+            k
+            for k, r in rev["records"].items()
+            if r["kind"] == "choice" and r["status"] == "active" and not memory.current(r["payload"])
+        ]
+        if out["reconsider"]:
+            out["next"] = "choose-reuse-strategy"
+        policy = load(home / "policy.json")
+        out["risk"] = assurance.risk(rev, policy)
+        if out["risk"] in ("significant", "high") and out["next"] == "verify-independently":
+            evidence = rev.get("team", {})
+            if not rev.get("feature-map"):
+                out["next"] = "map-user-behavior"
+            elif not evidence or ("verdict" in evidence and not evidence["verdict"]["passed"]):
+                out["next"] = "compete-implementations"
+            elif "verdict" not in evidence:
+                out["next"] = "review-blind"
         out["recap"] = memory.recap(state)
         out["guidance_drift"] = memory.drift(home, rev)
         if out["guidance_drift"]:
             out["next"] = "reconcile-guidance"
+        out["pending_improvements"] = [e["skill"] for e in rev["events"] if "patch" in e]
         out["project"] = str(home / "project")
         readiness = home / "readiness.json"
         out["environment"] = load(readiness)["state"] if readiness.exists() else "unchecked"
         return out
     if cmd == "preflight":
         require(
-            not (args.install and args.offline), "Use --install with network or --offline to inspect"
+            not (args.install and args.offline),
+            "Use --install with network or --offline to inspect",
         )
         if args.install:
+            require(
+                not (home / "toolsets/active.json").exists(),
+                "Restage managed environments with modernize",
+            )
             harness.install(home, state["profiles"])
         return harness.preflight(home, state["profiles"], args.offline)
     if cmd in {"change", "restore", "explore"}:
         return core.pivot(home, state, args)
+    if cmd in ("experiment", "improve"):
+        from . import learning
+
+        if cmd == "experiment":
+            return learning.experiment(home, rev, load(args.file))
+        return learning.improve(rev, args.reason)
     if cmd == "sync-guidance":
         out = memory.sync(home, rev, backup=True)
         if out["updated"]:
@@ -200,8 +270,23 @@ def dispatch(home, state, args):
             rev.pop("verified", None)
         return out
     rev.pop("verified", None)
-    if cmd == "reopen":
+    if cmd in {"challenge", "reopen"}:
         return memory.reopen(rev, args)
+    if cmd in ("feature-map", "rules"):
+        return assurance.mapped(home, rev, cmd, load(args.file))
+    if cmd == "modernize":
+        return technology.modernize(home, state, args)
+    if cmd == "queue":
+        from .landing import queue
+
+        return queue(home, state, args.commits, args.land)
+    if cmd == "compete":
+        return team.compete(home, rev, state["profiles"], args.task)
+    if cmd == "review":
+        return team.review(home, rev, state["profiles"])
+    if cmd == "benchmark":
+        rev["benchmark"] = technology.benchmark(load(args.file))
+        return rev["benchmark"]
     if cmd == "vendor":
         return vendor.capture(home, rev, args)
     if cmd == "record":
@@ -217,6 +302,13 @@ def dispatch(home, state, args):
     if cmd == "assess":
         return intelligence.assess(rev, args)
     if cmd == "choose":
+        required = load(args.file).get("review", {}).get("requires_current", [])
+        if required:
+            versions = technology.freshness(home, state["profiles"], state.get("offline", True))
+            require(
+                all(k in versions and not versions[k]["stale"] for k in required),
+                "Current release evidence unavailable",
+            )
         return intelligence.choose(rev, args)
     if cmd == "query":
         return intelligence.audit(home, rev, args)
@@ -266,7 +358,12 @@ def execute(args):
                 extra = harness.parse_adapter(load(args.adapter))
                 write(home / "adapter.json", extra)
                 profiles.append("adapter")
-            state = {"version": 1, "profiles": profiles, "revisions": [rev]}
+            state = {
+                "version": 2,
+                "offline": args.offline,
+                "profiles": profiles,
+                "revisions": [rev],
+            }
             operations.init_repo(home, state)
             write(path, state)
             if not args.offline:
@@ -275,11 +372,24 @@ def execute(args):
             args.cmd = "run"
             return dispatch(home, state, args)
         state = load(path)
+        memory.migrate(state)
         # Revoke an old verdict *before* running verification, even if a check fails.
         if args.cmd == "verify" and args.rev == latest(state)["revision"]:
             latest(state).pop("verified", None)
             write(path, state)
-        readonly = {"history", "recap", "run", "explore", "preflight", "health", "compare", "upstream"}
+        readonly = {
+            "mutate",
+            "inventory",
+            "freshness",
+            "history",
+            "recap",
+            "run",
+            "explore",
+            "preflight",
+            "health",
+            "compare",
+            "upstream",
+        }
         if args.cmd not in readonly | {"sync-guidance", "rollback"}:
             require(
                 not memory.drift(home, latest(state)),
@@ -291,6 +401,7 @@ def execute(args):
             "restore",
             "frame",
             "reopen",
+            "challenge",
             "choose",
             "record",
             "resolve",
@@ -318,6 +429,10 @@ def main():
         print(json.dumps({"error": str(exc)}), file=sys.stderr)
         return 1
     print(json.dumps(result, ensure_ascii=False, indent=2))
+    if args.cmd == "queue" and result["rejected"]:
+        return 2
+    if args.cmd == "mutate" and not result["passed"]:
+        return 2
     if args.cmd == "compare" and not result["equivalent"]:
         return 2
     if args.cmd == "preflight" and result["state"] == "blocked":

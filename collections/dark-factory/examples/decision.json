@@ -20,6 +20,19 @@
     "change_test": "Move an event after scheduling. The example documents one new notification while connected.",
     "limits": "Delivery after offline changes has not been tested.",
     "handoff": "Use native date handling. Verify rescheduling when a calendar entry changes.",
-    "change_check": "rescheduled event replaces original"
+    "change_check": "rescheduled event replaces original",
+    "incumbent": "Manual calendar reminders avoid an external service.",
+    "greenfield": "Use event subscriptions and a date adapter.",
+    "migration": "Replay pending dates before switching. Keep the prior export.",
+    "routes": {
+      "maintain": "Manual reminders miss calendar edits.",
+      "replace": "A native date adapter handles local midnight.",
+      "redesign": "A hosted service needs an external account.",
+      "eliminate": "Built-in alerts miss offline edits in this fixture."
+    },
+    "selected": "replace",
+    "risk": "routine",
+    "benchmark": "Replay rescheduled dates before adoption.",
+    "reconsider_when": "The calendar offers reliable offline alerts."
   }
 }

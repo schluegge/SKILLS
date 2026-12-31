@@ -1,6 +1,6 @@
 # Dark Factory
 
-63 agent skills in seven independent bundles. Start with a problem, recover ideas from an old repository, scout alternatives, change direction, or deliver a tested local build. The host agent does the reasoning. A Python controller handles operations that must be reproducible.
+84 agent skills in seven independent bundles. Start with a problem, recover ideas from an old repository, scout alternatives, change direction, or deliver a tested local build. The host agent does the reasoning. A Python controller handles operations that must be reproducible.
 
 ## Start with an agent
 
@@ -20,13 +20,27 @@ For a workspace that discovers Agent Skills in `.agents/skills`, extract the arc
 | Assurance | Risks, independent scenarios and evidence |
 | Operations | A verified local snapshot, recovery or drift report |
 
-The [operating guide](GUIDE.md) contains the inputs and commands. Each bundle includes [init-factory](skills/init-factory/SKILL.md), [preflight](skills/preflight/SKILL.md), [run-factory](skills/run-factory/SKILL.md) and [reconcile-guidance](skills/reconcile-guidance/SKILL.md). The [manifest](bundles.json) lists every installed skill.
+The [operating guide](GUIDE.md) contains the inputs and commands. Each bundle includes [init-factory](skills/init-factory/SKILL.md), [preflight](skills/preflight/SKILL.md), [run-factory](skills/run-factory/SKILL.md), [reconcile-guidance](skills/reconcile-guidance/SKILL.md), [challenge-incumbents](skills/challenge-incumbents/SKILL.md) and [maintain-decisions](skills/maintain-decisions/SKILL.md). The [manifest](bundles.json) lists every installed skill.
 
 ## When the first idea changes
 
 The agent separates your goal from the tool you suggest. It checks the current product, looks for a ready-made solution and searches separately for ways to automate work that would repeat later. If an update must carry through, it tests a change made after the initial build. It explains what it tested and what remains uncertain.
 
 You can say “I only need reminders now” or “Does my calendar already do that?” The first can change the goal. The second prompts an investigation. The agent remembers earlier commitments, revisits challenged decisions and explains what changed in chat. It maintains project instructions and preserves conflicting edits for review. You do not have to read or edit the repository.
+
+## Version 2 capabilities
+
+The host compares four routes before committing to a significant design. It checks release metadata, tests alternatives in disposable environments and can restore the working toolchain. It maintains project goals, design principles and evidence standards from the decision ledger.
+
+High-risk delivery requires configured isolated builder and reviewer adapters and a protected behavior map. The controller runs local command adapters without network access. The integration queue verifies up to three exact changes in Linux clones. Additional targets require independent receipts. Winning skill experiments produce private patches for normal review. None of these commands grants remote repository permissions.
+
+For an existing home, run the controller, review drift and sync managed guidance. Reassess the flagged legacy choices and verify again before delivery. Back up the private home before changing versions.
+
+### Why the Node profile changed
+
+The same small TypeScript project passed strict compilation, rejection of a bad assignment, definition lookup, references and rename on three toolchains. Median elapsed time across three local runs of each complete probe was 4.20 seconds for TypeScript 5.9.3 with typescript-language-server 5.1.3, 5.13 seconds for 6.0.3 with server 6.1.0, and 0.68 seconds for 7.1.2 with its built-in server. Run `python3 scripts/probe_typescript.py` followed by one or more installed Node profile directories to repeat the comparison.
+
+New profiles use the built-in server. This fixture establishes basic editor support only. Repeat project checks and any plugin-specific workflows before migrating. Retain the previous profile for rollback.
 
 ## Scope of the automation
 

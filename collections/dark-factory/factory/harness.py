@@ -19,6 +19,9 @@ def asset(filename):
 
 
 def tools(home):
+    pointer = home / "toolsets/active.json"
+    if pointer.exists():
+        return Path(load(pointer)["path"]).resolve()
     return Path(os.environ.get("DARK_TOOLS") or str(home / "tools")).resolve()
 
 
@@ -29,8 +32,12 @@ def toolpath(home):
     )
 
 
-def install(home, profiles):
-    base = tools(home)
+def install(home, profiles, *, destination=None, locks=None):
+    base = destination or tools(home)
+
+    def contents(filename):
+        return (locks / filename).read_bytes() if locks else asset(filename)
+
     require(
         not base.exists() or (base / "pyvenv.cfg").is_file() or not list(base.iterdir()),
         "Choose an empty tool directory or managed virtual environment",
@@ -41,7 +48,7 @@ def install(home, profiles):
         else:
             execute([sys.executable, "-m", "venv", str(base)], home)
     lock = base / "requirements.lock"
-    lock.write_bytes(asset(lock.name))
+    lock.write_bytes(contents(lock.name))
     python = str(base / "bin/python")
     if shutil.which("uv"):
         execute(
@@ -54,7 +61,7 @@ def install(home, profiles):
         directory = base / "node"
         directory.mkdir(exist_ok=True)
         for f in ("package.json", "package-lock.json"):
-            (directory / f).write_bytes(asset(f))
+            (directory / f).write_bytes(contents(f))
         execute(["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"], directory)
     write(home / "mcp.json", {"mcpServers": {k: {"url": v[0]} for k, v in PROVIDERS.items()}})
 
@@ -63,7 +70,7 @@ def lsp(command, env, folder):
     import threading
 
     proc = subprocess.Popen(
-        [command, "--stdio"],
+        [*command, "--stdio"],
         cwd=folder,
         env=env,
         stdin=subprocess.PIPE,
@@ -112,7 +119,7 @@ def lsp(command, env, folder):
 def local_check(label, cmd, stdin, expected, env, folder):
     try:
         if label.endswith("-lsp"):
-            lsp(cmd[0], env, folder)
+            lsp(cmd, env, folder)
         else:
             result = subprocess.run(
                 cmd,
@@ -187,7 +194,13 @@ def preflight(home, profiles, offline=False):
                 "node": (["node", "-p", "6*7"], "", "42"),
                 "biome": (["biome", "check", "sample.ts"], "", ""),
                 "typescript": (["tsc", "--noEmit", "sample.ts"], "", ""),
-                "node-lsp": (["typescript-language-server"], "", ""),
+                "node-lsp": (
+                    ["typescript-language-server"]
+                    if (tools(home) / "node/node_modules/.bin/typescript-language-server").exists()
+                    else ["tsc", "--lsp"],
+                    "",
+                    "",
+                ),
             }
         )
     with tempfile.TemporaryDirectory() as tmp:
@@ -196,7 +209,12 @@ def preflight(home, profiles, offline=False):
         (folder / "empty.txt").touch()
         (folder / "sample.py").write_text("def test_one() -> None:\n    assert 1 + 1 == 2\n")
         (folder / "sample.ts").write_text("export const n: number = 1;\n")
-        env = {**os.environ, "PATH": toolpath(home), "PYTHONNOUSERSITE": "1"}
+        env = {
+            **os.environ,
+            "PATH": toolpath(home),
+            "PYTHONNOUSERSITE": "1",
+            "PYTHONDONTWRITEBYTECODE": "1",
+        }
         with concurrent.futures.ThreadPoolExecutor(5) as pool:
             jobs = {key: pool.submit(local_check, key, *v, env, folder) for key, v in checks.items()}
             if not offline:

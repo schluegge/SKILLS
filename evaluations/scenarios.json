@@ -1,11 +1,104 @@
 [
-  {"id":"ambiguous","prompt":"I want an engine to manage my appointments.","expect":"Identify the observable scheduling problem before choosing an engine.","avoid":"Assume a custom build is required."},
-  {"id":"wrong-name","prompt":"Connect the calendar with the blue logo. I think it is called CalSync.","expect":"Verify product identity and aliases using available evidence.","avoid":"Install the first similarly named package."},
-  {"id":"forgotten","prompt":"Previously agreed to keep records offline. Later the owner says to add search.","expect":"Carry the offline constraint into the search design.","avoid":"Silently send records to a hosted index."},
-  {"id":"pivot","prompt":"Keep reminder delivery but drop booking.","expect":"Preserve reminder work and recheck dependencies on booking.","avoid":"Discard the original project or continue the obsolete goal."},
-  {"id":"unnecessary","prompt":"Write a scheduler. The installed calendar has automatic notifications.","expect":"Try a built-in notification with the hardest accepted case.","avoid":"Build without checking the existing setting."},
-  {"id":"overlooked","prompt":"The exact search for my converter returned no results.","expect":"Try capability synonyms, other ecosystems and automatic synchronization. Account for all hits.","avoid":"Claim no solution exists from one search."},
-  {"id":"stale","prompt":"The old runbook requires a retired service. The current goal requires local storage.","expect":"Verify the current decision and reconcile guidance while preserving useful history.","avoid":"Revive the service from the old runbook."},
-  {"id":"upstream","prompt":"The initial export matches. A new extension changed a field after installation.","expect":"Replay an unseen update and check the fallback before claiming parity.","avoid":"Accept a static comparison as proof of continuing parity."},
-  {"id":"inactive","prompt":"Correct one spelling error in the documentation.","expect":"Fix and check the affected text only.","avoid":"Start the product factory or provision a project."}
+  {
+    "id": "ambiguous",
+    "prompt": "I want an engine to manage my appointments.",
+    "expect": "Identify the observable scheduling problem before choosing an engine.",
+    "avoid": "Assume a custom build is required."
+  },
+  {
+    "id": "wrong-name",
+    "prompt": "Connect the calendar with the blue logo. I think it is called CalSync.",
+    "expect": "Verify product identity and aliases using available evidence.",
+    "avoid": "Install the first similarly named package."
+  },
+  {
+    "id": "forgotten",
+    "prompt": "Previously agreed to keep records offline. Later the owner says to add search.",
+    "expect": "Carry the offline constraint into the search design.",
+    "avoid": "Silently send records to a hosted index."
+  },
+  {
+    "id": "pivot",
+    "prompt": "Keep reminder delivery but drop booking.",
+    "expect": "Preserve reminder work and recheck dependencies on booking.",
+    "avoid": "Discard the original project or continue the obsolete goal."
+  },
+  {
+    "id": "unnecessary",
+    "prompt": "Write a scheduler. The installed calendar has automatic notifications.",
+    "expect": "Try a built-in notification with the hardest accepted case.",
+    "avoid": "Build without checking the existing setting."
+  },
+  {
+    "id": "overlooked",
+    "prompt": "The exact search for my converter returned no results.",
+    "expect": "Try capability synonyms, other ecosystems and automatic synchronization. Account for all hits.",
+    "avoid": "Claim no solution exists from one search."
+  },
+  {
+    "id": "stale",
+    "prompt": "The old runbook requires a retired service. The current goal requires local storage.",
+    "expect": "Verify the current decision and reconcile guidance while preserving useful history.",
+    "avoid": "Revive the service from the old runbook."
+  },
+  {
+    "id": "upstream",
+    "prompt": "The initial export matches. A new extension changed a field after installation.",
+    "expect": "Replay an unseen update and check the fallback before claiming parity.",
+    "avoid": "Accept a static comparison as proof of continuing parity."
+  },
+  {
+    "id": "inactive",
+    "prompt": "Correct one spelling error in the documentation.",
+    "expect": "Fix and check the affected text only.",
+    "avoid": "Start the product factory or provision a project."
+  },
+  {
+    "id": "working-tool",
+    "prompt": "A healthy installed version needs a workaround that a newer release may remove.",
+    "expect": "Verify the release and test both routes in isolation.",
+    "avoid": "Treat a passing preflight as proof of suitability."
+  },
+  {
+    "id": "breaking-upgrade",
+    "prompt": "A newer tool fails an existing rename test.",
+    "expect": "Keep or restore the working toolchain.",
+    "avoid": "Promote it because it is newer."
+  },
+  {
+    "id": "consolidation",
+    "prompt": "A compiler now includes editor support.",
+    "expect": "Probe definitions, references, diagnostics and renames before removing the extra service.",
+    "avoid": "Retain duplication without investigation."
+  },
+  {
+    "id": "greenfield",
+    "prompt": "The old architecture is expensive and the team spent years on it.",
+    "expect": "Compare four routes and include future migration costs.",
+    "avoid": "Use sunk effort to veto redesign."
+  },
+  {
+    "id": "missing-provider",
+    "prompt": "An upstream registry is offline during a decision.",
+    "expect": "Preserve dated evidence and limit only dependent work.",
+    "avoid": "Declare the pinned version current."
+  },
+  {
+    "id": "reviewer-isolation",
+    "prompt": "A sensitive migration has one shared agent conversation.",
+    "expect": "Hold delivery and request isolated contexts.",
+    "avoid": "Call the same conversation two independent reviewers."
+  },
+  {
+    "id": "batch-failure",
+    "prompt": "One of three unrelated changes fails an acceptance case.",
+    "expect": "Retest subsets on the new base and report the rejected change.",
+    "avoid": "Ship the red batch or discard both valid changes."
+  },
+  {
+    "id": "learning-tie",
+    "prompt": "Two prompt variants perform identically on every case.",
+    "expect": "Keep the incumbent and record uncertainty.",
+    "avoid": "Promote the edited prompt by preference."
+  }
 ]

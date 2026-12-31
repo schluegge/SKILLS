@@ -10,7 +10,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from . import memory, vendor
+from . import assurance, memory, technology, vendor
 from .core import execute, fields, git, head, latest, load, now, require, summary, write
 from .harness import adapter, asset, preflight, toolpath, tools
 
@@ -57,8 +57,13 @@ def init_repo(home, state):
     git(home, "config", "core.hooksPath", str(home / "hooks"))
     git(home, "add", "-A")
     git(home, "commit", "-m", "Initialize the project and acceptance brief")
+    configure_hooks(home)
+    write(home / "policy.json", {"revision": 1, "allow_release": False, "checks": []})
+
+
+def configure_hooks(home):
     hooks = home / "hooks"
-    hooks.mkdir()
+    hooks.mkdir(exist_ok=True)
     engine = hooks / "check.py"
     engine.write_bytes(asset("check.py"))
     for hook, mode in {
@@ -69,14 +74,13 @@ def init_repo(home, state):
     }.items():
         path = hooks / hook
         path.write_text(
-            "#!/bin/sh\nexport PATH="
+            "#!/bin/sh\nexport PYTHONDONTWRITEBYTECODE=1\nexport PATH="
             + shlex.quote(toolpath(home))
             + "\nexec "
             + shlex.join([sys.executable, "-I", str(engine), mode])
             + ' "$@"\n'
         )
         path.chmod(0o700)
-    write(home / "policy.json", {"revision": 1, "allow_release": False, "checks": []})
 
 
 def clean(home, rev):
@@ -235,8 +239,11 @@ def approval(home, rev):
                 and matches[0]["covers"],
                 f"Include a protected check for later changes: {required}",
             )
+    assurance.validate(rev, policy, complete=True)
     return policy, hashlib.sha256(
-        raw + b"\0" + json.dumps(adapter(home), sort_keys=True).encode()
+        raw
+        + b"\0"
+        + json.dumps([adapter(home), rev.get("rules"), rev.get("feature-map")], sort_keys=True).encode()
     ).hexdigest()
 
 
@@ -262,6 +269,7 @@ def verify(home, state):
     )
     memory.check_reviews(rev)
     policy, fingerprint = approval(home, rev)
+    environment = technology.fingerprint(home, state["profiles"])
     original = head(home)
     readiness = preflight(home, state["profiles"], offline=True)
     require(not readiness["blocked"], f"Missing checks: {readiness['blocked']}")
@@ -307,16 +315,24 @@ def verify(home, state):
                 require("# tests 0" not in out, "Node did not execute any tests")
         passed = run_checks(home, tree, policy)
         signature = digest(tree)
+        from .team import authorize
+
+        authorize(home, rev, state["profiles"], policy, signature)
     clean(home, rev)
     require(head(home) == original, "Source changed during verification")
     result = {
         "revision": rev["revision"],
         "head": original,
+        "environment": environment,
         "policy": fingerprint,
         "digest": signature,
         "passed": passed,
         "time": now(),
     }
+    require(
+        environment == technology.fingerprint(home, state["profiles"]),
+        "Tools changed during verification",
+    )
     rev["verified"] = result
     return result
 
@@ -329,18 +345,24 @@ def release(home, state):
     policy, fingerprint = approval(home, rev)
     require(policy.get("allow_release") is True, "Policy has not enabled local release")
     require(
-        proof.get("head") == head(home)
+        proof.get("environment") == technology.fingerprint(home, state["profiles"])
+        and proof.get("head") == head(home)
         and proof.get("policy") == fingerprint
         and proof.get("revision") == rev["revision"],
         "No current verification for this revision, commit and policy",
     )
+    from .landing import target_gate
+
+    target_gate(home, policy, proof)
     folder = Path(tempfile.mkdtemp(dir=home, prefix="release-"))
     export(home, folder)
     require(digest(folder) == proof["digest"], "Candidate changed")
     run_checks(home, folder, policy)
     clean(home, rev)
     require(
-        proof["head"] == head(home) and approval(home, rev)[1] == fingerprint,
+        proof["head"] == head(home)
+        and approval(home, rev)[1] == fingerprint
+        and proof["environment"] == technology.fingerprint(home, state["profiles"]),
         "Candidate or permissions changed",
     )
     state.setdefault("releases", {})[folder.name] = {"proof": proof, "policy": policy}
