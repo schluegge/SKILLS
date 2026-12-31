@@ -133,7 +133,11 @@ class Factory(ControllerCase):
     def test_license_is_not_a_filter(self):
         page = self.data(
             "page",
-            {"provider": "synthetic", "query": "q", "hits": [{"repo": "b", "license": "restrictive"}]},
+            {
+                "provider": "synthetic",
+                "query": "q",
+                "hits": [{"repo": "b", "license": "restrictive"}],
+            },
         )
         self.call("scout", "s", page, "--rev", 1)
         bad = self.data("reasons", [{"index": 0, "relevant": False, "reason": "license"}])
@@ -167,6 +171,12 @@ class Factory(ControllerCase):
         (self.home / "policy.json").write_text(json.dumps(policy))
         self.call("release", "--rev", 1, bad=True)
         self.call("verify", "--rev", 1)
+        hook = self.home / "hooks/pre-push"
+        previous = hook.read_bytes()
+        hook.write_bytes(previous + b"\n# environment changed\n")
+        self.assertTrue(self.call("run")["environment_changed"])
+        self.call("release", "--rev", 1, bad=True)
+        hook.write_bytes(previous)
         self.call("release", "--rev", 1)
         self.assertTrue((self.home / "live" / "app.py").exists())
         self.assertEqual(self.call("health")["passed"], ["consumer"])

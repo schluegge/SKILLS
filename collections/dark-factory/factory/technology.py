@@ -5,6 +5,7 @@ import hashlib
 import json
 import re
 import shutil
+import subprocess
 import tempfile
 import urllib.request
 from datetime import datetime
@@ -18,7 +19,7 @@ def stamp(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
 
 
-def inventory(home, profiles):
+def inventory(home, profiles, *, runtimes=True):
     base = harness.tools(home)
     probes = load(home / "readiness.json")["checks"] if (home / "readiness.json").exists() else {}
     rows = {}
@@ -68,6 +69,28 @@ def inventory(home, profiles):
                     "typescript-language-server": "node-lsp",
                 }.get(pkg),
             )
+    for command in (
+        (["git", "python", "bwrap"] + (["node", "npm"] if "node" in profiles else []))
+        if runtimes
+        else []
+    ):
+        path = shutil.which(command, path=harness.toolpath(home))
+        version = None
+        if path:
+            try:
+                result = subprocess.run(
+                    [path, "--version"], capture_output=True, timeout=4, text=True, check=True
+                )
+                version = result.stdout.strip().splitlines()[0] if result.stdout.strip() else None
+            except (OSError, subprocess.SubprocessError):
+                pass
+        add(
+            "runtime:" + command,
+            None,
+            version,
+            {"bwrap": "sandbox", "python": "python-test"}.get(command, command),
+        )
+        rows["runtime:" + command]["path"] = path
     for spec in (harness.adapter(home) or {}).get("releases", []):
         fields(spec, "registry", "package")
         add(
@@ -96,6 +119,7 @@ def fingerprint(home, profiles):
     for path in [
         base / "requirements.lock",
         base / "node/package.json",
+        *base.glob("node/node_modules/@typescript/*/lib/tsc"),
         base / "node/package-lock.json",
         home / "hooks/check.py",
         home / "hooks/pre-push",
@@ -107,7 +131,9 @@ def fingerprint(home, profiles):
             if path == home / "hooks/pre-push":
                 data = data.replace(str(home / "hooks").encode(), b"<hooks>")
             runtime[key] = hashlib.sha256(data).hexdigest()
-    versions = {k: (v["installed"], v["pinned"]) for k, v in inventory(home, profiles).items()}
+    versions = {
+        k: (v["installed"], v["pinned"]) for k, v in inventory(home, profiles, runtimes=False).items()
+    }
     return stamp([profiles, runtime, versions])
 
 
@@ -145,7 +171,20 @@ def freshness(home, profiles, offline=False, force=False):
     cache = load(path) if path.exists() else {}
     rows = inventory(home, profiles)
 
+    # Only the distributed public dependencies and explicitly declared public adapters may leave the host.
+    public = {
+        "pypi:" + line.split("==")[0]
+        for line in harness.asset("requirements.lock").decode().splitlines()
+        if "==" in line
+    }
+    public.update("npm:" + pkg for pkg in json.loads(harness.asset("package.json"))["dependencies"])
+    public.update(
+        s["registry"] + ":" + s["package"] for s in (harness.adapter(home) or {}).get("releases", [])
+    )
+
     def refresh(key):
+        if key not in public:
+            return key, {"untracked": True}
         prior = cache.get(key, {})
         if offline or (not force and not due(prior) and not prior.get("error")):
             return key, prior
@@ -166,6 +205,25 @@ def freshness(home, profiles, offline=False, force=False):
             None if row["stale"] or not row["installed"] else row["installed"] == obs["stable"]
         )
         row["compatible"] = row["installed"] if row["functional"] else None
+        row["latest_compatible"] = row["compatible"] if row["current"] else None
+    assessment = home / "technology-assessments.json"
+    if assessment.is_file():
+        for key, item in load(assessment).items():
+            if (
+                key in rows
+                and item.get("installed") == rows[key]["installed"]
+                and item.get("stable") == rows[key].get("stable")
+                and not due(item, 168)
+            ):
+                fields(item, "source", "supported", "competitive", "necessary")
+                rows[key].update(
+                    {
+                        k: item[k]
+                        for k in ("supported", "competitive", "necessary", "latest_compatible")
+                        if k in item
+                    }
+                )
+                rows[key]["assessment_source"] = item["source"]
     return rows
 
 

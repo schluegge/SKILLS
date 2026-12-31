@@ -59,7 +59,9 @@ def parser():
             a.add_argument("--adapter", type=Path, help="trusted language probes and build checks")
             a.add_argument("--profile", choices=["python", "node"], action="append")
             a.add_argument(
-                "--offline", action="store_true", help="initialize without downloads or online probes"
+                "--offline",
+                action="store_true",
+                help="initialize without downloads or online probes",
             )
     a = action("preflight", "probe local tools and public examples")
     a.add_argument("--install", action="store_true")
@@ -214,6 +216,16 @@ def dispatch(home, state, args):
             and r["status"] == "active"
             and technology.due({"checked": r["payload"].get("reviewed_at")}, 168)
         ]
+        policy = load(home / "policy.json")
+        out["risk"] = assurance.risk(rev, policy)
+        if out["risk"] in ("significant", "high") and out["next"] == "verify-independently":
+            evidence = rev.get("team", {})
+            if not rev.get("feature-map"):
+                out["next"] = "map-user-behavior"
+            elif not evidence or ("verdict" in evidence and not evidence["verdict"]["passed"]):
+                out["next"] = "compete-implementations"
+            elif "verdict" not in evidence:
+                out["next"] = "review-blind"
         out["recap"] = memory.recap(state)
         out["guidance_drift"] = memory.drift(home, rev)
         if out["guidance_drift"]:
@@ -225,7 +237,8 @@ def dispatch(home, state, args):
         return out
     if cmd == "preflight":
         require(
-            not (args.install and args.offline), "Use --install with network or --offline to inspect"
+            not (args.install and args.offline),
+            "Use --install with network or --offline to inspect",
         )
         if args.install:
             require(
@@ -345,7 +358,12 @@ def execute(args):
                 extra = harness.parse_adapter(load(args.adapter))
                 write(home / "adapter.json", extra)
                 profiles.append("adapter")
-            state = {"version": 2, "offline": args.offline, "profiles": profiles, "revisions": [rev]}
+            state = {
+                "version": 2,
+                "offline": args.offline,
+                "profiles": profiles,
+                "revisions": [rev],
+            }
             operations.init_repo(home, state)
             write(path, state)
             if not args.offline:

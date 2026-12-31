@@ -26,6 +26,7 @@ class Skills(unittest.TestCase):
             },
         )
         names = [n for group in manifest.values() for n in group]
+        self.assertEqual(len(names), 84)
         self.assertEqual(len(names), len(set(names)))
         self.assertEqual(set(names), {x.parent.name for x in (ROOT / "skills").glob("*/SKILL.md")})
         for name in names:
@@ -56,7 +57,15 @@ class Skills(unittest.TestCase):
                     {n for g in data.values() for n in g},
                 )
                 self.assertTrue((target / "GUIDE.md").is_file())
-                self.assertTrue((target / "skills/run-factory/SKILL.md").is_file())
+                for shared in (
+                    "init-factory",
+                    "run-factory",
+                    "preflight",
+                    "reconcile-guidance",
+                    "challenge-incumbents",
+                    "maintain-decisions",
+                ):
+                    self.assertTrue((target / "skills" / shared / "SKILL.md").is_file())
                 result = subprocess.run(
                     [sys.executable, "dark.pyz", "strategies"],
                     cwd=target,

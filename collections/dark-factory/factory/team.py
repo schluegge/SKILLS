@@ -66,6 +66,11 @@ def compete(home, rev, profiles, task):
         operations.export(home, tree)
         code, _, _ = operations.sandbox(home, tree, builder["command"], task, write_access=True)
         require(code == 0, "Builder failed or unavailable. No candidate accepted.")
+        check_tree(tree)
+        # Match the exporter's normalization of executable bits and creation masks.
+        for item in tree.rglob("*"):
+            if item.is_file():
+                item.chmod(0o755 if item.stat().st_mode & 0o100 else 0o644)
         rows.append({"tree": str(tree), "digest": check_tree(tree)})
     rev["team"] = {
         "identity": key,

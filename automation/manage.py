@@ -97,7 +97,10 @@ EMAIL = re.compile(r"[\w.+-]+@([\w-]+(?:\.[\w-]+)+)\b")
 
 
 def privacy(text, label):
-    for domain in EMAIL.findall(text):
+    for match in EMAIL.finditer(text):
+        if match.group(0).lower() == "noreply@github.com":
+            continue
+        domain = match.group(1)
         require(
             domain.lower()
             in (

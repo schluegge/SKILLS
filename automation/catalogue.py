@@ -177,6 +177,18 @@ def cases(root):
     required = set(
         "ambiguous wrong-name forgotten pivot unnecessary overlooked stale upstream inactive".split()
     )
+    required.update(
+        {
+            "working-tool",
+            "breaking-upgrade",
+            "consolidation",
+            "greenfield",
+            "missing-provider",
+            "reviewer-isolation",
+            "batch-failure",
+            "learning-tie",
+        }
+    )
     ids = [s["id"] for s in scenarios]
     ensure(
         required <= set(ids) and len(set(ids)) == len(ids),

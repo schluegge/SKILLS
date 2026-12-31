@@ -30,18 +30,29 @@ def main(action):
                 raise SystemExit("Required tools unavailable. Check Bubblewrap and runtime versions.")
             if action == "audit":
                 versions = technology.freshness(Path(tmp), PROFILES, force=True)
-                print(
-                    json.dumps(
-                        {
-                            "investigate": [k for k, v in versions.items() if v["current"] is False],
-                            "unavailable": [k for k, v in versions.items() if v["stale"]],
-                        }
-                    )
+                groups = {
+                    "Different from latest stable": [
+                        k for k, v in versions.items() if v["current"] is False
+                    ],
+                    "Unavailable or stale": [
+                        k for k, v in versions.items() if v["stale"] and not v.get("untracked")
+                    ],
+                    "No configured public lookup": [
+                        k for k, v in versions.items() if v.get("untracked")
+                    ],
+                }
+                report = ["### Dark Factory tool review"]
+                report.extend(
+                    f"- {label} ({len(keys)}) — {', '.join(keys) or 'none'}"
+                    for label, keys in groups.items()
                 )
-                print(
+                report.append(
                     "Review successors and opportunities to remove dependencies in the next agent session."
                 )
-
+                print("\n".join(report))
+                if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
+                    with open(summary, "a") as out:
+                        print("\n".join(report), file=out)
                 run(
                     TOOLS / "bin/pip-audit",
                     "--disable-pip",
@@ -55,6 +66,7 @@ def main(action):
         elif action == "check":
             run(TOOLS / "bin/basedpyright", "--level", "error")
             run(sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v")
+            run(sys.executable, "scripts/probe_typescript.py", TOOLS / "node")
             run(sys.executable, "scripts/package.py")
             run(sys.executable, "scripts/smoke.py")
         elif action == "package":

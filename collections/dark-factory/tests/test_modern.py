@@ -86,22 +86,32 @@ class Versions(unittest.TestCase):
             patch.object(
                 technology,
                 "inventory",
-                side_effect=lambda *_: {"npm:tool": {"installed": "1", "functional": True}},
+                side_effect=lambda *_: {"npm:typescript": {"installed": "1", "functional": True}},
             ),
         ):
             home = Path(tmp)
             with patch.object(
                 technology, "lookup", return_value={"checked": core.now(), "stable": "2"}
             ):
-                result = technology.freshness(home, [])["npm:tool"]
+                result = technology.freshness(home, [])["npm:typescript"]
                 self.assertFalse(result["current"])
                 self.assertEqual(result["compatible"], "1")
             with patch.object(technology, "lookup", side_effect=OSError("offline")) as probe:
                 technology.freshness(home, [])
                 probe.assert_not_called()
-                result = technology.freshness(home, [], force=True)["npm:tool"]
+                result = technology.freshness(home, [], force=True)["npm:typescript"]
                 self.assertEqual(result["stable"], "2")
                 self.assertIsNone(result["current"])
+
+    def test_private_package_never_leaves_home(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict("os.environ", {"DARK_TOOLS": tmp}):
+            home = Path(tmp)
+            (home / "requirements.lock").write_text("private-package==1")
+            with patch.object(technology, "lookup") as lookup:
+                result = technology.freshness(home, [], force=True)
+                lookup.assert_not_called()
+            self.assertTrue(result["pypi:private-package"]["untracked"])
+            self.assertIsNone(result["pypi:private-package"]["current"])
 
     def test_lock_drift(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict("os.environ", {"DARK_TOOLS": tmp}):
