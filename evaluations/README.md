@@ -23,7 +23,7 @@ Use the existing host commands in [MAINTAINING.md](../MAINTAINING.md). Keep the 
 | Does instruction change help? | Existing paired scenarios, native matched agent sessions, independently checked output and action evidence; [Agent Skills evaluation guidance](https://agentskills.io/skill-creation/evaluating-skills) and [SkillsBench](https://arxiv.org/abs/2602.12670v4) provide comparison methods. |
 | Can candidate editing be automated? | [SkillOpt source](https://github.com/microsoft/SkillOpt/tree/db2f42741334c0c045e46323be31c9e877d72722) has a file-based handoff backend; its upstream mock and handoff tests can run without model keys. It does not replace live behavioral evaluation. No new optimizer or automated publication until measured need. |
 
-For generated project assets, compare [template upgrade methods](template-upgrades.md) before introducing a new template manager.
+For generated project assets, compare [template upgrade methods](template-upgrades.md) before introducing a new template manager. For reusable workflow and package components, see the [upstream workflow comparison](upstream-workflows.md).
 
 ### Checkpoint plan (dependency order)
 
