@@ -15,7 +15,9 @@
     "configure-automation",
     "enforce-architecture",
     "repair-environment",
-    "evaluate-tooling"
+    "evaluate-tooling",
+    "check-technology-freshness",
+    "modernize-environment"
   ],
   "discovery": [
     "interpret-request",
@@ -78,13 +80,15 @@
     "verify-equivalence",
     "test-change-parity",
     "review-quality",
-    "verify-independently"
+    "verify-independently",
+    "benchmark-alternatives"
   ],
   "operations": [
     "release-or-revert",
     "track-upstream",
     "detect-drift",
     "learn-from-outcomes",
-    "evaluate-skills"
+    "evaluate-skills",
+    "evaluate-migration"
   ]
 }

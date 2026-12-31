@@ -1,0 +1,111 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from support import ROOT, ControllerCase
+
+from factory import core, harness, memory, operations, technology
+
+
+class Decisions(ControllerCase):
+    def test_public_views_and_routes(self):
+        data = json.loads((ROOT / "examples/frame.json").read_text())
+        data.update(
+            metrics={"alert": "One event"}, principles=["No duplicates"], research=["Replay once"]
+        )
+        self.call("frame", self.data("input", data), "--rev", 1)
+        for key, text in [
+            ("design-principles", "No duplicates"),
+            ("project-goals", "One event"),
+            ("empirical-research", "Replay once"),
+        ]:
+            page = (self.project / f"specifications/{key}.md").read_text()
+            self.assertIn(text, page)
+            self.assertNotIn(data["request"], page)
+        rev = self.call("history")["revisions"][0]
+        decision = json.loads((ROOT / "examples/decision.json").read_text())
+        del decision["review"]["routes"]["redesign"]
+        with self.assertRaisesRegex(ValueError, "redesign"):
+            memory.validate_review(rev, "plan", decision)
+
+    def test_old_state(self):
+        state = self.call("history")
+        state["version"] = 1
+        rev = state["revisions"][0]
+        rev["verified"] = {"head": "old"}
+        rev["records"]["choice"] = {
+            "kind": "choice",
+            "status": "active",
+            "payload": {"reviewed_at": "past"},
+            "after": [],
+        }
+        memory.migrate(state)
+        self.assertNotIn("verified", rev)
+        self.assertEqual(rev["records"]["choice"]["status"], "revalidate")
+        self.assertEqual(state["version"], 2)
+
+    def test_recover_candidate_and_reject_failed_benchmark(self):
+        state = self.call("history")
+        args = SimpleNamespace(operation="promote")
+        before = harness.tools(self.home)
+        target = self.home / "toolsets/test"
+        target.mkdir(parents=True)
+        core.write(
+            self.home / "toolsets/staged.json",
+            {"revision": 1, "baseline": "a", "candidate": "b", "path": str(target)},
+        )
+        rev = core.latest(state)
+        data = {
+            "baseline": "a",
+            "candidate": "b",
+            "benefit": "faster",
+            "recovery": "restore",
+            "cases": [{"id": "test", "before": True, "after": False, "evidence": "probe"}],
+        }
+        rev["benchmark"] = technology.benchmark(data)
+        with (
+            patch.object(technology, "fingerprint", side_effect=["a", "a", "b"]),
+            patch.object(operations, "verify", side_effect=ValueError("broken")),
+        ):
+            with self.assertRaisesRegex(ValueError, "Benchmark"):
+                technology.modernize(self.home, state, args)
+            data["cases"][0]["after"] = True
+            rev["benchmark"] = technology.benchmark(data)
+            with self.assertRaisesRegex(ValueError, "broken"):
+                technology.modernize(self.home, state, args)
+        self.assertEqual(harness.tools(self.home), before)
+
+
+class Versions(unittest.TestCase):
+    def test_registry_outage(self):
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.object(
+                technology,
+                "inventory",
+                side_effect=lambda *_: {"npm:tool": {"installed": "1", "functional": True}},
+            ),
+        ):
+            home = Path(tmp)
+            with patch.object(
+                technology, "lookup", return_value={"checked": core.now(), "stable": "2"}
+            ):
+                result = technology.freshness(home, [])["npm:tool"]
+                self.assertFalse(result["current"])
+                self.assertEqual(result["compatible"], "1")
+            with patch.object(technology, "lookup", side_effect=OSError("offline")) as probe:
+                technology.freshness(home, [])
+                probe.assert_not_called()
+                result = technology.freshness(home, [], force=True)["npm:tool"]
+                self.assertEqual(result["stable"], "2")
+                self.assertIsNone(result["current"])
+
+    def test_lock_drift(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict("os.environ", {"DARK_TOOLS": tmp}):
+            home = Path(tmp)
+            before = technology.fingerprint(home, [])
+            (home / "requirements.lock").write_text("tool==1")
+            self.assertNotEqual(before, technology.fingerprint(home, []))

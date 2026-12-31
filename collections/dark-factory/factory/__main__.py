@@ -8,7 +8,7 @@ import sys
 import urllib.error
 from pathlib import Path
 
-from . import core, harness, intelligence, memory, operations, vendor
+from . import core, harness, intelligence, memory, operations, technology, vendor
 from .core import git, head, latest, load, now, require, write
 
 
@@ -64,6 +64,14 @@ def parser():
     a = action("preflight", "probe local tools and public examples")
     a.add_argument("--install", action="store_true")
     a.add_argument("--offline", action="store_true")
+    action("inventory", "inspect installed and pinned versions")
+    a = action("freshness", "refresh public registry evidence")
+    a.add_argument("--offline", action="store_true")
+    a.add_argument("--force", action="store_true")
+    action("benchmark", "record a paired tool comparison", True).add_argument("file")
+    a = action("modernize", "stage, promote or restore isolated tools", True)
+    a.add_argument("operation", choices=["stage", "promote", "restore"])
+    a.add_argument("--locks", type=Path)
     action("run", "summarize the current outcome and next step")
     action("history", "show revision history")
     action("recap", "recover commitments, uncertainties and the reasons for recent changes")
@@ -169,8 +177,26 @@ def dispatch(home, state, args):
         return {**state, "releases": {k: x["proof"] for k, x in state.get("releases", {}).items()}}
     if cmd == "recap":
         return memory.recap(state)
+    if cmd == "inventory":
+        return technology.inventory(home, state["profiles"])
+    if cmd == "freshness":
+        return technology.freshness(home, state["profiles"], args.offline, args.force)
     if cmd == "run":
         out = core.summary(state)
+        proof = rev.get("verified")
+        if proof and proof.get("environment") != technology.fingerprint(home, state["profiles"]):
+            out["next"] = "verify-independently"
+            out["environment_changed"] = True
+        versions = technology.freshness(home, state["profiles"], state.get("offline", True))
+        out["version_review"] = [k for k, v in versions.items() if v["current"] is False]
+        out["unknown_versions"] = [k for k, v in versions.items() if v["stale"]]
+        out["reconsider"] = [
+            k
+            for k, r in rev["records"].items()
+            if r["kind"] == "choice"
+            and r["status"] == "active"
+            and technology.due({"checked": r["payload"].get("reviewed_at")}, 168)
+        ]
         out["recap"] = memory.recap(state)
         out["guidance_drift"] = memory.drift(home, rev)
         if out["guidance_drift"]:
@@ -184,6 +210,10 @@ def dispatch(home, state, args):
             not (args.install and args.offline), "Use --install with network or --offline to inspect"
         )
         if args.install:
+            require(
+                not (home / "toolsets/active.json").exists(),
+                "Restage managed environments with modernize",
+            )
             harness.install(home, state["profiles"])
         return harness.preflight(home, state["profiles"], args.offline)
     if cmd in {"change", "restore", "explore"}:
@@ -205,6 +235,11 @@ def dispatch(home, state, args):
     rev.pop("verified", None)
     if cmd in {"challenge", "reopen"}:
         return memory.reopen(rev, args)
+    if cmd == "modernize":
+        return technology.modernize(home, state, args)
+    if cmd == "benchmark":
+        rev["benchmark"] = technology.benchmark(load(args.file))
+        return rev["benchmark"]
     if cmd == "vendor":
         return vendor.capture(home, rev, args)
     if cmd == "record":
@@ -220,6 +255,13 @@ def dispatch(home, state, args):
     if cmd == "assess":
         return intelligence.assess(rev, args)
     if cmd == "choose":
+        required = load(args.file).get("review", {}).get("requires_current", [])
+        if required:
+            versions = technology.freshness(home, state["profiles"], state.get("offline", True))
+            require(
+                all(k in versions and not versions[k]["stale"] for k in required),
+                "Current release evidence unavailable",
+            )
         return intelligence.choose(rev, args)
     if cmd == "query":
         return intelligence.audit(home, rev, args)
@@ -269,7 +311,7 @@ def execute(args):
                 extra = harness.parse_adapter(load(args.adapter))
                 write(home / "adapter.json", extra)
                 profiles.append("adapter")
-            state = {"version": 2, "profiles": profiles, "revisions": [rev]}
+            state = {"version": 2, "offline": args.offline, "profiles": profiles, "revisions": [rev]}
             operations.init_repo(home, state)
             write(path, state)
             if not args.offline:
@@ -283,7 +325,18 @@ def execute(args):
         if args.cmd == "verify" and args.rev == latest(state)["revision"]:
             latest(state).pop("verified", None)
             write(path, state)
-        readonly = {"history", "recap", "run", "explore", "preflight", "health", "compare", "upstream"}
+        readonly = {
+            "inventory",
+            "freshness",
+            "history",
+            "recap",
+            "run",
+            "explore",
+            "preflight",
+            "health",
+            "compare",
+            "upstream",
+        }
         if args.cmd not in readonly | {"sync-guidance", "rollback"}:
             require(
                 not memory.drift(home, latest(state)),

@@ -7,7 +7,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from factory import harness
+from factory import harness, technology
 
 ROOT = Path(__file__).resolve().parent
 TOOLS = ROOT / ".tools"
@@ -29,6 +29,19 @@ def main(action):
             if result["blocked"]:
                 raise SystemExit("Required tools unavailable. Check Bubblewrap and runtime versions.")
             if action == "audit":
+                versions = technology.freshness(Path(tmp), PROFILES, force=True)
+                print(
+                    json.dumps(
+                        {
+                            "investigate": [k for k, v in versions.items() if v["current"] is False],
+                            "unavailable": [k for k, v in versions.items() if v["stale"]],
+                        }
+                    )
+                )
+                print(
+                    "Review successors and opportunities to remove dependencies in the next agent session."
+                )
+
                 run(
                     TOOLS / "bin/pip-audit",
                     "--disable-pip",

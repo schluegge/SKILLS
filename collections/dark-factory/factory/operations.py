@@ -10,7 +10,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from . import memory, vendor
+from . import memory, technology, vendor
 from .core import execute, fields, git, head, latest, load, now, require, summary, write
 from .harness import adapter, asset, preflight, toolpath, tools
 
@@ -57,8 +57,13 @@ def init_repo(home, state):
     git(home, "config", "core.hooksPath", str(home / "hooks"))
     git(home, "add", "-A")
     git(home, "commit", "-m", "Initialize the project and acceptance brief")
+    configure_hooks(home)
+    write(home / "policy.json", {"revision": 1, "allow_release": False, "checks": []})
+
+
+def configure_hooks(home):
     hooks = home / "hooks"
-    hooks.mkdir()
+    hooks.mkdir(exist_ok=True)
     engine = hooks / "check.py"
     engine.write_bytes(asset("check.py"))
     for hook, mode in {
@@ -76,7 +81,6 @@ def init_repo(home, state):
             + ' "$@"\n'
         )
         path.chmod(0o700)
-    write(home / "policy.json", {"revision": 1, "allow_release": False, "checks": []})
 
 
 def clean(home, rev):
@@ -262,6 +266,7 @@ def verify(home, state):
     )
     memory.check_reviews(rev)
     policy, fingerprint = approval(home, rev)
+    environment = technology.fingerprint(home, state["profiles"])
     original = head(home)
     readiness = preflight(home, state["profiles"], offline=True)
     require(not readiness["blocked"], f"Missing checks: {readiness['blocked']}")
@@ -312,11 +317,16 @@ def verify(home, state):
     result = {
         "revision": rev["revision"],
         "head": original,
+        "environment": environment,
         "policy": fingerprint,
         "digest": signature,
         "passed": passed,
         "time": now(),
     }
+    require(
+        environment == technology.fingerprint(home, state["profiles"]),
+        "Tools changed during verification",
+    )
     rev["verified"] = result
     return result
 
@@ -329,7 +339,8 @@ def release(home, state):
     policy, fingerprint = approval(home, rev)
     require(policy.get("allow_release") is True, "Policy has not enabled local release")
     require(
-        proof.get("head") == head(home)
+        proof.get("environment") == technology.fingerprint(home, state["profiles"])
+        and proof.get("head") == head(home)
         and proof.get("policy") == fingerprint
         and proof.get("revision") == rev["revision"],
         "No current verification for this revision, commit and policy",
@@ -340,7 +351,9 @@ def release(home, state):
     run_checks(home, folder, policy)
     clean(home, rev)
     require(
-        proof["head"] == head(home) and approval(home, rev)[1] == fingerprint,
+        proof["head"] == head(home)
+        and approval(home, rev)[1] == fingerprint
+        and proof["environment"] == technology.fingerprint(home, state["profiles"]),
         "Candidate or permissions changed",
     )
     state.setdefault("releases", {})[folder.name] = {"proof": proof, "policy": policy}
