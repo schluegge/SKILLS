@@ -217,6 +217,25 @@ def record(rev, args, kind, value, payload=None):
             )
         )
     require(set(scope) <= set(rev["needs"]), "Unknown requirement key")
+    admission_surveys = []
+    if kind == "choice":
+        selected = set(scope)
+        admission_surveys = [
+            k
+            for k, item in records.items()
+            if item["kind"] == "survey"
+            and item["status"] != "retired"
+            and (not selected or not item["needs"] or not selected.isdisjoint(item["needs"]))
+        ]
+        require(
+            all(
+                records[k]["status"] == "active" and records[k]["payload"]["assessed"]
+                for k in admission_surveys
+            ),
+            "Unreviewed search hits",
+        )
+        # Persist the admission-time survey seeds as actual prerequisites, not semantic proof of fit.
+        deps = list(dict.fromkeys(deps + admission_surveys))
     require(
         all(x in records and records[x]["status"] == "active" for x in deps),
         "Verify dependencies first",
@@ -229,6 +248,12 @@ def record(rev, args, kind, value, payload=None):
         if dep not in visited:
             visited.add(dep)
             pending.extend(records[dep]["after"])
+    if kind == "choice":
+        require(all(records[k]["status"] == "active" for k in visited), "Verify dependencies first")
+        require(
+            all(records[k]["kind"] != "survey" or records[k]["payload"]["assessed"] for k in visited),
+            "Unreviewed search hits",
+        )
     if key in records:
         require(records[key]["kind"] == kind, "Use a separate key for a different record kind")
         if kind == "survey":
@@ -245,6 +270,8 @@ def record(rev, args, kind, value, payload=None):
         "revision": rev["revision"],
         "recorded": now(),
     }
+    if kind == "choice":
+        records[key]["admission_surveys"] = admission_surveys
     return {"key": key, "status": "active"}
 
 
