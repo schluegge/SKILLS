@@ -22,7 +22,7 @@ class Resources(unittest.TestCase):
         )
         self.skill = self.root / "skills/discover-problem"
         self.ref = self.skill / "references/scenario.md"
-        self.ref.parent.mkdir()
+        self.ref.parent.mkdir(exist_ok=True)
         self.ref.write_bytes(b"# Scenario\n")
         self.out = Path(tmp.name) / "output"
 
@@ -57,6 +57,33 @@ class Resources(unittest.TestCase):
                 self.assertFalse(any("private-draft" in member for member in archive.namelist()))
         self.assertEqual(self.build().returncode, 0)
         self.assertEqual(first, {p.name: p.read_bytes() for p in self.out.iterdir()})
+
+    def test_skill_named_reference_validates_content_before_thematic_break(self):
+        target = self.ref.parent / "SKILL.md"
+        target.write_bytes(b"[broken](missing-before-rule.md)\n\n---\n\n# After rule\n")
+        self.link("references/SKILL.md")
+        result = self.build()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("missing-before-rule.md", result.stderr)
+        self.assertFalse(list(self.out.glob("*")))
+
+    def test_crlf_skill_metadata_is_not_markdown_but_body_is(self):
+        entry = self.skill / "SKILL.md"
+        entry.write_bytes(
+            b'---\r\nname: discover-problem\r\ndescription: "[label](metadata-only.md)"\r\n'
+            b"---\r\n\r\nRead [scenario](references/scenario.md).\r\n"
+        )
+        result = self.build()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        with zipfile.ZipFile(self.out / "dark-factory-discovery.zip") as archive:
+            self.assertEqual(
+                archive.read("skills/discover-problem/references/scenario.md"), self.ref.read_bytes()
+            )
+        with entry.open("ab") as doc:
+            doc.write(b"[broken](missing-body.md)\r\n")
+        result = self.build()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("missing-body.md", result.stderr)
 
     def test_bad_resource_rejects_batch(self):
         self.link("references/missing.md")

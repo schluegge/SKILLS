@@ -39,10 +39,12 @@ class ReferenceParser(MarkdownIt):
         return True
 
 
-def local_links(doc, content):
+def local_links(doc, content, *, entry=False):
     text = content.decode()
-    if doc.endswith("/SKILL.md"):
-        text = text.split("---\n", 2)[-1]
+    if entry:
+        header, marker, text = text.replace("\r\n", "\n").partition("\n---\n")
+        if not marker or not header.startswith("---\n"):
+            raise ValueError(f"Missing skill front matter: {doc}")
     parser = ReferenceParser("commonmark")
     for node in SyntaxTreeNode(parser.parse(text)).walk():
         if node.type in {"html_inline", "html_block"}:
@@ -74,7 +76,7 @@ def add_references(contents, docs):
     # add a member. Other packaged documents must not introduce implicit resources.
     admitted = set(contents)
     for doc in docs:
-        for target in local_links(doc, contents[doc]):
+        for target in local_links(doc, contents[doc], entry=True):
             member = posixpath.normpath(posixpath.join(posixpath.dirname(doc), target))
             if member in admitted:
                 continue
@@ -86,7 +88,7 @@ def add_references(contents, docs):
     # new files transitively. This prevents accidental closure over private drafts.
     for doc, content in contents.items():
         if doc.endswith(".md"):
-            for target in local_links(doc, content):
+            for target in local_links(doc, content, entry=doc in docs):
                 member = posixpath.normpath(posixpath.join(posixpath.dirname(doc), target))
                 if member not in contents:
                     raise ValueError(f"Not a published file in this bundle: {doc}: {target}")
