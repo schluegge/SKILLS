@@ -52,6 +52,14 @@ def init_repo(home, state):
         )
     if "python" in state["profiles"]:
         ci += "      - run: basedpyright src && python -m pytest -q\n"
+    if "adapter" in state["profiles"]:
+        # Host-only recipes may contain paths or commands not approved for CI.
+        ci += (
+            "      - name: Adapter coverage requires a reviewed CI binding\n"
+            "        run: |\n"
+            '          echo "Local adapter checks are not bound to CI. See the factory guide."\n'
+            "          exit 1\n"
+        )
     (project / ".github/workflows/checks.yml").write_text(ci)
     git(home, "init", "-b", "goal-1")
     git(home, "config", "user.name", "Dark Factory")
