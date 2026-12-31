@@ -64,6 +64,9 @@ def parser():
     a = action("preflight", "probe local tools and public examples")
     a.add_argument("--install", action="store_true")
     a.add_argument("--offline", action="store_true")
+    a = action("queue", "verify one to three integration commits", True)
+    a.add_argument("commits", nargs="+")
+    a.add_argument("--land", action="store_true")
     action("compete", "run isolated candidate builders", True).add_argument("task")
     action("review", "evaluate anonymous candidate trees", True)
     for verb in ("feature-map", "rules", "mutate"):
@@ -247,6 +250,10 @@ def dispatch(home, state, args):
         return assurance.mapped(home, rev, cmd, load(args.file))
     if cmd == "modernize":
         return technology.modernize(home, state, args)
+    if cmd == "queue":
+        from .landing import queue
+
+        return queue(home, state, args.commits, args.land)
     if cmd == "compete":
         return team.compete(home, rev, state["profiles"], args.task)
     if cmd == "review":
@@ -391,6 +398,8 @@ def main():
         print(json.dumps({"error": str(exc)}), file=sys.stderr)
         return 1
     print(json.dumps(result, ensure_ascii=False, indent=2))
+    if args.cmd == "queue" and result["rejected"]:
+        return 2
     if args.cmd == "mutate" and not result["passed"]:
         return 2
     if args.cmd == "compare" and not result["equivalent"]:

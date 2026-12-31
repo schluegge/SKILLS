@@ -94,6 +94,7 @@
     "detect-drift",
     "learn-from-outcomes",
     "evaluate-skills",
-    "evaluate-migration"
+    "evaluate-migration",
+    "manage-merge-queue"
   ]
 }

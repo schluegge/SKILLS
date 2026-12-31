@@ -102,7 +102,11 @@ def fingerprint(home, profiles):
         home / "adapter.json",
     ]:
         if path.is_file():
-            runtime[str(path)] = hashlib.sha256(path.read_bytes()).hexdigest()
+            key = str(path.relative_to(home)) if path.parent in (home / "hooks", home) else str(path)
+            data = path.read_bytes()
+            if path == home / "hooks/pre-push":
+                data = data.replace(str(home / "hooks").encode(), b"<hooks>")
+            runtime[key] = hashlib.sha256(data).hexdigest()
     versions = {k: (v["installed"], v["pinned"]) for k, v in inventory(home, profiles).items()}
     return stamp([profiles, runtime, versions])
 

@@ -351,6 +351,9 @@ def release(home, state):
         and proof.get("revision") == rev["revision"],
         "No current verification for this revision, commit and policy",
     )
+    from .landing import target_gate
+
+    target_gate(home, policy, proof)
     folder = Path(tempfile.mkdtemp(dir=home, prefix="release-"))
     export(home, folder)
     require(digest(folder) == proof["digest"], "Candidate changed")
