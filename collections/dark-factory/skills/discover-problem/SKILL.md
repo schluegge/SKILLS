@@ -3,14 +3,14 @@ name: discover-problem
 description: Use when a user describes an idea, technology choice or frustrating workflow.
 ---
 
-# Discover Problem
+# Discover the problem
 
-Read [the operating guide](../../GUIDE.md) for controller commands, inputs and boundaries. Ask about observable outcomes. A proposed direction stays hypothetical until the user chooses it.
+Read [the operating guide](../../GUIDE.md). Recover earlier commitments, examples and prior investigations first.
 
-1. Ask for the last time the problem happened. Recover who was involved, what they did, where it broke and the consequence.
-2. Separate facts, beliefs, preferences, constraints and proposed solutions. Ask what would improve if the proposed feature disappeared tomorrow.
-3. Write a measurable example using the user's own vocabulary. Inspect existing evidence before asking the user to repeat it.
+1. Reconstruct the last occurrence from the available context. Identify who was involved, what they did, where it broke and the consequence. Separate observations from inferences.
+2. Interpret the request. Write the simplest observable test of success without naming an implementation. Include the next time something changes. Identify what the proposed feature would accomplish and whether an existing workflow already does it.
+3. Investigate missing technical facts. If one product decision still matters, ask for a concrete example using the owner's vocabulary. Explain the consequence of each choice.
 
 ## Result
 
-Return the problem, beneficiary and one observable success example. Mark uncertainties explicitly. Avoid committing to a technology.
+Return the problem, beneficiary and success example. Mark uncertainties explicitly. Avoid committing to a technology.

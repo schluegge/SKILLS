@@ -47,12 +47,21 @@ def main():
             "--profile",
             "node",
         )
-        change("record", "brief", "brief", "One reminder per name", "--needs", "alert")
+        change("frame", ROOT / "examples/frame.json")
         change("scout", "timing", ROOT / "examples/survey.json")
         change("assess", "timing", ROOT / "examples/review.json")
-        change("choose", "solution", ROOT / "examples/decision.json")
-        change("record", "risk", "risk", "Whitespace may cause a duplicate")
-        change("record", "example", "scenario", "Name on standard input")
+        change("scout", "subscriptions", ROOT / "examples/automation.json")
+        change("assess", "subscriptions", ROOT / "examples/automation-review.json")
+        change("choose", "solution", ROOT / "examples/decision.json", "--needs", "alert")
+        change(
+            "record",
+            "risk",
+            "risk",
+            "A later date may cause duplicate reminders",
+            "--after",
+            "solution",
+        )
+        change("record", "example", "scenario", "Keep only the latest date per name", "--after", "risk")
         change("record", "task", "task", "Native implementation", "--after", "solution")
         policy = json.loads((ROOT / "examples/policy.json").read_text())
         policy["allow_release"] = True
@@ -97,6 +106,23 @@ test("client", () => {
             flush=True,
         )
         change("save", "Create reminder")
+        failure = change("verify", code=1)
+        if "Acceptance check failed: rescheduled event replaces original" not in failure["error"]:
+            raise RuntimeError(f"Expected a failed update after passing initial checks: {failure}")
+        change("release", code=1)
+        print("Rejected the candidate that ignored later changes.", flush=True)
+        (project / "src/remind.py").write_text(r"""import sys
+from datetime import date
+
+if __name__ == "__main__":
+    reminders: dict[str, str] = {}
+    for line in sys.stdin:
+        name, _, when = line.strip().partition("\t")
+        reminders[name] = f" on {date.fromisoformat(when)}" if when else ""
+    for person, suffix in reminders.items():
+        print(f"Reminder for {person}{suffix}")
+""")
+        change("save", "Replace the date when a reminder moves")
         print(change("verify"), flush=True)
         first = change("release")["live"]
         (project / "changes.md").write_text("New release\n")

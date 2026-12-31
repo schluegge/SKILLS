@@ -11,6 +11,7 @@ from collections import Counter
 from pathlib import Path
 
 from .core import fields, invalidate, load, name, now, record, require, write
+from .memory import validate_review
 
 
 def excavate(path):
@@ -208,6 +209,7 @@ def choose(rev, args):
         require(
             decision.get("rights_checked") is True, "Resolve reuse rights and record evidence first"
         )
+    args.after.extend(validate_review(rev, args.key, decision))
     args.after.append(decision["survey"])
     return record(rev, args, "choice", decision["strategy"], decision)
 

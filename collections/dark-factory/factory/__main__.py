@@ -8,7 +8,7 @@ import sys
 import urllib.error
 from pathlib import Path
 
-from . import core, harness, intelligence, operations, vendor
+from . import core, harness, intelligence, memory, operations, vendor
 from .core import git, head, latest, load, now, require, write
 
 
@@ -53,6 +53,8 @@ def parser():
             metavar="KEY=OUTCOME",
             help="repeat for every requirement to keep",
         )
+        if cmd == "change":
+            a.add_argument("--reason", help="why the requested outcome changed")
         if cmd == "init":
             a.add_argument("--adapter", type=Path, help="trusted language probes and build checks")
             a.add_argument("--profile", choices=["python", "node"], action="append")
@@ -64,9 +66,17 @@ def parser():
     a.add_argument("--offline", action="store_true")
     action("run", "summarize the current outcome and next step")
     action("history", "show revision history")
-    action("restore", "resume a checkpoint as a new revision", True, True).add_argument(
-        "number", type=int
+    action("recap", "recover commitments, uncertainties and the reasons for recent changes")
+    action("frame", "distinguish the desired outcome from proposed means", True, True).add_argument(
+        "file"
     )
+    a = action("reopen", "revisit a solution when new evidence arrives", True)
+    a.add_argument("key")
+    a.add_argument("reason")
+    action("sync-guidance", "preserve edits and restore the managed project instructions", True)
+    a = action("restore", "resume a checkpoint as a new revision", True, True)
+    a.add_argument("number", type=int)
+    a.add_argument("--reason", help="why this direction is being restored")
     action("excavate", "read a legacy inventory without running the project").add_argument(
         "source", type=Path
     )
@@ -154,8 +164,14 @@ def dispatch(home, state, args):
         return operations.health(home, state)
     if cmd == "history":
         return {**state, "releases": {k: x["proof"] for k, x in state.get("releases", {}).items()}}
+    if cmd == "recap":
+        return memory.recap(state)
     if cmd == "run":
         out = core.summary(state)
+        out["recap"] = memory.recap(state)
+        out["guidance_drift"] = memory.drift(home, rev)
+        if out["guidance_drift"]:
+            out["next"] = "reconcile-guidance"
         out["project"] = str(home / "project")
         readiness = home / "readiness.json"
         out["environment"] = load(readiness)["state"] if readiness.exists() else "unchecked"
@@ -168,20 +184,30 @@ def dispatch(home, state, args):
             harness.install(home, state["profiles"])
         return harness.preflight(home, state["profiles"], args.offline)
     if cmd in {"change", "restore", "explore"}:
-        result = core.pivot(home, state, args)
-        if cmd != "explore":
-            operations.goal_doc(home, latest(state))
-        return result
+        return core.pivot(home, state, args)
+    if cmd == "sync-guidance":
+        out = memory.sync(home, rev, backup=True)
+        if out["updated"]:
+            rev.pop("verified", None)
+        return out
     if cmd == "release":
         return operations.release(home, state)
     if cmd == "rollback":
         return operations.rollback(home, state, args)
+    if cmd == "frame":
+        out = memory.frame(state, args)
+        if not out.get("unchanged"):
+            rev.pop("verified", None)
+        return out
     rev.pop("verified", None)
+    if cmd == "reopen":
+        return memory.reopen(rev, args)
     if cmd == "vendor":
         return vendor.capture(home, rev, args)
     if cmd == "record":
         return core.record(rev, args, args.kind, args.summary)
     if cmd == "resolve":
+        require(args.key != core.INTENT, "Use frame to revise the request and its commitments")
         require(args.key in rev["records"] and args.reason.strip(), "Provide a key and reason")
         core.invalidate(rev, args.key)
         rev["records"][args.key].update(status="retired", reason=args.reason)
@@ -253,8 +279,25 @@ def execute(args):
         if args.cmd == "verify" and args.rev == latest(state)["revision"]:
             latest(state).pop("verified", None)
             write(path, state)
+        readonly = {"history", "recap", "run", "explore", "preflight", "health", "compare", "upstream"}
+        if args.cmd not in readonly | {"sync-guidance", "rollback"}:
+            require(
+                not memory.drift(home, latest(state)),
+                "Review changes to managed files and use sync-guidance before continuing",
+            )
         out = dispatch(home, state, args)
-        if args.cmd not in {"history", "run", "explore", "preflight", "health", "compare", "upstream"}:
+        if args.cmd in {
+            "change",
+            "restore",
+            "frame",
+            "reopen",
+            "choose",
+            "record",
+            "resolve",
+            "assess",
+        }:
+            memory.sync(home, latest(state), backup=args.cmd == "restore")
+        if args.cmd not in readonly:
             latest(state)["events"].append({"action": args.cmd, "time": now()})
             write(path, state)
         return out

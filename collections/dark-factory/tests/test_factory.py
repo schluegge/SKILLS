@@ -1,48 +1,10 @@
 import json
-import os
-import subprocess
-import sys
-import tempfile
 import unittest
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+from support import ROOT, ControllerCase
 
 
-class Factory(unittest.TestCase):
-    def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        self.base = Path(tmp.name)
-        self.home = self.base / "instance"
-        self.project = self.home / "project"
-        self.call(
-            "init",
-            "Booking and alerts",
-            "--need",
-            "book=Reserve",
-            "--need",
-            "alert=Remind",
-            "--offline",
-        )
-
-    def call(self, *args, bad=False):
-        result = subprocess.run(
-            [sys.executable, "-m", "factory", "--home", str(self.home), *map(str, args)],
-            cwd=ROOT,
-            capture_output=True,
-            check=False,
-            text=True,
-            env={**os.environ, "DARK_TOOLS": str(ROOT / ".tools")},
-        )
-        self.assertEqual(result.returncode == 0, not bad, (args, result.stderr, result.stdout))
-        return json.loads(result.stderr if bad else result.stdout)
-
-    def data(self, name, obj):
-        f = self.base / name
-        f.write_text(json.dumps(obj))
-        return f
-
+class Factory(ControllerCase):
     def test_pivot_and_restore(self):
         self.call("record", "mailer", "task", "Send alerts", "--needs", "alert", "--rev", 1)
         self.call("record", "form", "task", "Book", "--needs", "book", "--rev", 1)
@@ -82,6 +44,9 @@ class Factory(unittest.TestCase):
         self.assertFalse((self.project / "user.py").exists())
 
     def add_research(self):
+        self.call("frame", ROOT / "examples/frame.json", "--rev", 1)
+        self.call("scout", "subscriptions", ROOT / "examples/automation.json", "--rev", 1)
+        self.call("assess", "subscriptions", ROOT / "examples/automation-review.json", "--rev", 1)
         hits = self.data(
             "hits.json",
             {
@@ -115,6 +80,8 @@ class Factory(unittest.TestCase):
         rows.append({"index": 1, "relevant": False, "reason": "unrelated editor plugin"})
         report.write_text(json.dumps(rows))
         self.call("assess", "survey", report, "--rev", 1)
+        review = json.loads((ROOT / "examples/decision.json").read_text())["review"]
+        review.pop("change_check")
         strategy = {
             "survey": "survey",
             "index": 0,
@@ -127,6 +94,10 @@ class Factory(unittest.TestCase):
             "origin": "x/a@41",
             "alternative": "wrap",
             "evidence": "docs/pattern",
+            "review": {
+                **review,
+                "outcome_search": "survey",
+            },
         }
         self.call("choose", "plan", self.data("choice", strategy), "--rev", 1, bad=True)
         strategy["mode"] = "learn"
@@ -137,6 +108,7 @@ class Factory(unittest.TestCase):
         self.assertEqual(self.call("run")["open_surveys"], [])
         choice = json.loads((self.base / "choice").read_text())
         choice["mode"] = "no-build"
+        choice["changed_because"] = "The existing setting delivers both outcomes."
         self.call("choose", "plan", self.data("choice", choice), "--rev", 1)
         self.assertEqual(self.call("run")["next"], "learn-from-outcomes")
         self.call("record", "done", "outcome", "Turned on an existing setting", "--rev", 1)
@@ -174,7 +146,7 @@ class Factory(unittest.TestCase):
         self.call("save", "First", "--rev", 1)
         self.call("record", "risk", "risk", "Broken output", "--rev", 1)
         self.add_research()
-        for kind in ("brief", "task", "scenario"):
+        for kind in ("task", "scenario"):
             self.call("record", kind, kind, "show OK", "--rev", 1)
         (self.project / "test_app.py").write_text(
             'def test_default() -> None:\n    from pathlib import Path\n\n    assert Path("app.py").is_file()\n'

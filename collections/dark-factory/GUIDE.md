@@ -15,25 +15,47 @@ python3 dark.pyz preflight
 
 Choose a separate private, empty control directory per project, outside all old repositories. `--home PATH` before the command overrides the environment. The default is .factory in the current directory. Repeat --profile for a mixed Python and Node project. The tool environment defaults to tools under that private directory. An optional absolute DARK_TOOLS points to a dedicated reusable virtual environment and must be kept stable. Default init installs the pinned tools, registers three HTTP MCP endpoints in private mcp.json and runs functional probes. This file is for the factory, with no global settings changes. Use `init … --offline` to skip installation and probes, then `preflight --install` for repair. Offline preflight skips remote probes. Missing optional research sources limit the scope of any conclusions. Missing required checks block automatic publication.
 
-Only the trusted controller owns state.json, hooks, immutable-by-convention research evidence, policy.json and release pointers. Never give these paths or authority to a builder. Share the public brief via project/specifications/goal.json. Run task processes via the network-isolated worker or an equivalently isolated host. The host agent routes natural language and judges tradeoffs. The controller does not parse free-form product requests or call an LLM. A host with full filesystem access can bypass this process, so keep untrusted agents in a separate sandbox. The worker uses host system tools, mounted runtime directories and a project bind mount with hidden Git metadata. It is not a VM for arbitrary hostile programs.
+Only the trusted controller owns state.json, hooks, immutable-by-convention research evidence, policy.json and release pointers. Never give these paths or authority to a builder. Share the public brief and current context via project/specifications/. Run task processes via the network-isolated worker or an equivalently isolated host. The host agent routes natural language and judges tradeoffs. The controller does not parse free-form product requests or call an LLM. A host with full filesystem access can bypass this process, so keep untrusted agents in a separate sandbox. The worker uses host system tools, mounted runtime directories and a project bind mount with hidden Git metadata. It is not a VM for arbitrary hostile programs.
 
 Use `run` to reconcile the next step with the user's intent. Read `history` for dependencies and provenance. The number in `--rev` is the current goal revision. Check it before every write. Every command emits JSON, with errors on stderr. A blocked preflight returns 2. A rejected operation returns 1.
+
+## Remember the person and the problem
+
+At every task start, change or handoff, the host reads `run` and the relevant history. Use `recap` for the private summary alone. Explain only the practical difference to the owner in chat. For example, “You wanted each person reminded once, even after rescheduling. We found a calendar setting that handles connected clients. I still need to check what happens after an offline edit.” Never expect them to maintain files, remember a technical decision or repeat accessible information.
+
+For new requests preserve the original wording privately, redacting sensitive details. Separate the desired outcome, confirmed constraints, assumed implementation and unanswered questions. Check confusing words against official names, aliases, neighboring tools, the installed product and actual usage. Write a success example without named technology. Compare it to the literal request. A stated requirement remains binding. A suggestion can be challenged. Missing details in later messages leave existing commitments intact.
+
+In a managed project, the host prepares a private document following examples/frame.json. Use `frame FILE --rev N` to record it. Provide request, outcome and lists of terms, constraints, assumptions and unknowns. Keep only confirmed project-safe commitments in constraints. Earlier constraints must be retained unless the owner explicitly revised them. Only then use `--confirmed` for a removal. Record new goals with `change` first. Use the same analysis privately for standalone advice without a controller.
+
+| New information | Host action |
+|---|---|
+| A possible change or a question | Verify assumptions, use `explore` if useful and keep the current direction |
+| A credible challenge to how the job is done | Use `reopen KEY "reason" --rev N`, collect fresh evidence and reconsider the same key |
+| An explicit change to what the user wants | Preview all retained requirements, then `change` and update the frame |
+| A forgotten constraint or ambiguous term | Recover previous decisions and investigate. Ask about an observable consequence only if the answer still matters |
+| Old instructions conflict with observed behavior | Check authority and current facts, reconcile project guidance and repeat affected checks |
+
+## Keep the handoff current
+
+The host maintains project documentation. The controller generates only project/AGENTS.md, project/specifications/goal.json and project/specifications/context.json. Public fields include the goal, requirement keys and descriptions, constraints, decision keys, review status and each active decision's `review.handoff`. Sanitize them before recording. Keep conversation, private observations, research, sources and protected checks out of those fields. Reopened approaches disappear from current guidance immediately. Builders read the two matching revisions and follow the current task.
+
+Use `run` to detect managed drift. Inspect the differences, preserve legitimate constraints and run `sync-guidance --rev N`. It copies changed files to private guidance-backups/ before restoring managed content. Do this for older workspaces too. Recover the brief from history, frame it and reassess older choices before relying on them. Never use this command on a legacy site. Check applicable nested instructions, README, design notes, examples and runbooks separately. Review these documents on return, after changes and before handoff. Respect binding host instructions. Correct obsolete guidance in scope, preserve the reason in history, rerun documented commands and include the result in the next save. The controller cannot detect semantic conflicts in arbitrary prose.
 
 ## Standalone use
 
 Read bundles.json. Use just the installed skills. Hand off a brief, inventory, research record, tested component, verdict or operating report when another bundle is absent. Reuse an existing handoff if supplied. Discovery and archaeology work without initialization. For advice, an existing product or a configuration-only resolution, give the user the outcome and stop. No deployment steps are needed.
 
-For a fresh start use `python3 dark.pyz excavate /absolute/legacy/path` from outside the legacy directory. It only enumerates paths, file hashes, Python symbols and optional recent history. Treat it as sensitive. Do not copy the report, secrets, source or architectural decisions into the fresh builder's context. Extract intentions and verify them with the user. Protect the original, including uncommitted changes. A new build never implies permission to retire the old system.
+For a fresh start use `python3 dark.pyz excavate /absolute/legacy/path` from outside the legacy directory. It only enumerates paths, file hashes, Python symbols and optional recent history. Treat it as sensitive. Do not copy the report, secrets, source or architectural decisions into the fresh builder's context. Reconstruct intentions from evidence. Check material ambiguities with the owner only when needed. Protect the original, including uncommitted changes. A new build never implies permission to retire the old system.
 
 ## Goal control
 
 ```sh
 python3 dark.pyz explore 'Send reminders and receipts' --need 'alert=Print one reminder per name' --need 'receipt=Confirm delivery'
-python3 dark.pyz change 'Send reminders and receipts' --need 'alert=Print one reminder per name' --need 'receipt=Confirm delivery' --rev 1 --confirmed
+python3 dark.pyz change 'Send reminders and receipts' --need 'alert=Print one reminder per name' --need 'receipt=Confirm delivery' --reason 'The owner now needs delivery confirmation' --rev 1 --confirmed
 python3 dark.pyz restore 1 --rev 2 --confirmed
 ```
 
-These illustrate alternative actions. Do not run them during the revision 1 example below. Pass the entire intended set of requirements. An omitted key retires that requirement. No --need creates one key named outcome. When a global constraint changes, also revise the affected requirements. Keep compatible keys verbatim. Preview before applying. Pause affected workers and let short locked operations finish. A pivot saves unfinished tracked and nonignored work in a private Git checkpoint, switches branches and replaces the goal document. Restoring creates a new revision and reopens prior records for review. The live release stays unchanged.
+These illustrate alternative actions. Do not run them during the revision 1 example below. Rebuild the complete requirement set from the current revision and the latest explicit changes. An omitted key retires that requirement. Never omit one solely because the latest message left it out. Use --reason to preserve the reason for the change. No --need creates one key named outcome. When a global constraint changes, also revise the affected requirements. Keep compatible keys verbatim. Preview before applying. Pause affected workers and let short locked operations finish. A pivot saves unfinished tracked and nonignored work in a private Git checkpoint, switches branches and refreshes project guidance. Reframe the request for the new revision. Review the previous constraints in recap. Restoring creates a new revision and reopens prior records for review. The live release stays unchanged.
 
 Attach scopes with repeated --needs and dependencies with repeated --after. Unscoped records are global and require review after any pivot. Changed scopes and their dependents require revalidation. Older versions remain in history. Refresh by recording a replacement with the same key and kind. Assess an unchanged survey again or submit a new page under a new key. Use `resolve KEY "reason" --rev N` to retire obsolete work. Retiring a record never deletes files. Review removed behavior, stale tasks, protected checks and migrations before releasing.
 
@@ -53,9 +75,11 @@ Use get_awesome_items with githubRepo, section and offset to inspect a list. Fol
 Use `examples/` as fictional format samples only. Replace with genuine observations for a real project. For a manually supplied page run the following. Omit scout when query already registered the page.
 
 ```sh
-python3 dark.pyz record brief brief 'One reminder per name' --needs alert --rev 1
+python3 dark.pyz frame examples/frame.json --rev 1
 python3 dark.pyz scout timing examples/survey.json --needs alert --rev 1
 python3 dark.pyz assess timing examples/review.json --rev 1
+python3 dark.pyz scout subscriptions examples/automation.json --needs alert --rev 1
+python3 dark.pyz assess subscriptions examples/automation-review.json --rev 1
 python3 dark.pyz choose solution examples/decision.json --needs alert --rev 1
 ```
 
@@ -63,20 +87,38 @@ Review arrays use zero-based indices exactly once. An unrelated hit needs index,
 
 Decision modes are learn, independent, code, service and no-build. For code or service require permission evidence, obligations and rights_checked true. Check the actual permitted activity including translation and distribution. A restricted candidate can still inform authorized study. Independent and no-build may omit index. Select any strategy, including a novel combination. Record the comparison, update path, exit cost and linked prerequisites. A no-build recommendation should finish with an outcome record.
 
+### Seek the best supported approach
+
+Start with the literal request, then search without its product names. Describe the ideal outcome after a future change and search whether that complete solution already exists. Search separately for technology that automates the ongoing work. Follow new names through packages, dependencies, consumers, issues, forks and real examples. Compare built-in support, sharing the source at runtime, an adapter, a generated conversion with automatic checks and a separate implementation. Test the hardest case and seek evidence against the leader. A full pipeline includes change detection, transformation, comparisons, safe rollout, alerts and recovery. Account for maintaining the pipeline itself.
+
+Model recall suggests leads. Check time-sensitive claims using current primary sources, installed versions and experiments. Recheck on resumption, changed versions, credible challenges and before relying on them. Record the date, revision, scope and failed searches. If access is limited, state the gap and continue independent work. Never conclude a solution is impossible or absent from memory or one empty search.
+
+Every managed choice requires a private `review` object as in examples/decision.json.
+
+- `outcome_search` and `automation_search` reference active assessed surveys with different queries. Two pages of one query count once. The agent must verify the two searches actually explore different routes. Follow up useful leads beyond this minimum.
+- For `basis` of `documented`, cite the exact `source` of a relevant reviewed hit in the selected or linked surveys. For `observed`, cite the local trace as `source` and set `probe` to the key of a current observation. Record the experiment, tested version and observed result with `record KEY observation "summary" --rev N`.
+- State the decisive `finding`, strongest `counterexample`, `change_test` and `limits`. Keep `handoff` short and project-safe. For promised automatic updates or ongoing parity, name a `change_check` in the review. The private policy must supply that exact named check covering the affected needs before release. The evaluator is responsible for making it meaningful.
+- After `reopen`, at least one linked search must be newly captured and assessed. Capture the cited source again or repeat the observation after the challenge. Submit a replacement under the same choice key with a top-level `changed_because` describing the evidence and conclusion, including when retaining the old approach. Also supply it when changing mode, strategy or origin. The controller records the review time. It cannot certify that a remote source is still correct.
+- When the basis changes, pause dependent work, revisit affected tasks and checks in dependency order, update guidance and give a short explanation. A technical finding alone never changes what the owner authorized.
+
+### Prove behavior after change
+
+If the user expects continuing parity, compare the pinned reference and candidate, then change an upstream rule, extension or schema after the build. Replay add, update, disable, remove, restart and failure cases through the normal update path without manual fixes. Compare behavior, durable effects, appearance, accessibility and errors where relevant. Include an unseen change and a recovery check. Record the supported versions, tolerances, tested combinations, discrepancies and fallback. Report the scope of the evidence. Never extrapolate it to all future inputs.
+
 ## Build and verification
 
 Record types include brief, risk, design, decision, observation, contract, task, scenario and outcome. Log one dependency per --after. Keep sensitive acceptance data separate from these records.
 
 ```sh
 python3 dark.pyz record risk risk 'Repeated input might duplicate reminders' --needs alert --after solution --rev 1
-python3 dark.pyz record contract scenario 'One output for each input' --needs alert --after risk --rev 1
+python3 dark.pyz record contract scenario 'One reminder for each name after rescheduling' --needs alert --after risk --rev 1
 python3 dark.pyz record send task 'Implement the approved workflow' --needs alert --after contract --rev 1
 python3 dark.pyz worker --rev 1 -- python -m pytest -q
 python3 dark.pyz save 'Deliver a reminder for each name' --rev 1
 python3 dark.pyz verify --rev 1
 ```
 
-Before running those last three commands, create the application and meaningful tests inside project. Use the worker with an argument vector, for example `worker --rev 1 -- ruff format src tests`. Run focused tests before full tests. The independent evaluator supplies private policy.json with the current revision, explicit local release permission, and protected checks as in examples/policy.json. Give every requirement coverage and use original held-out cases. Each check executes separately without a shell in a read-only copy with temporary scratch space. Compare exact stdout and exit status, including final newline. Tests have a 60-second command timeout. Keep expectations outside source control. The release guard enforces the active brief, research choice, risk, scenario, task, record validity, clean saved tree, tools and protected checks.
+Before running those last three commands, create the application and meaningful tests inside project. Use the worker with an argument vector, for example `worker --rev 1 -- ruff format src tests`. Run focused tests before full tests. The independent evaluator supplies private policy.json with the current revision, explicit local release permission, and protected checks as in examples/policy.json. Give every requirement coverage and use original held-out cases. Each check executes separately without a shell in a read-only copy with temporary scratch space. Compare exact stdout and exit status, including final newline. Tests have a 60-second command timeout. Keep expectations outside source control. The release guard enforces the current frame, generated guidance, reviewed choice, risk, scenario, task, record validity, clean saved tree, tools and protected checks.
 
 `release --rev 1` activates a verified local source snapshot only when policy explicitly permits. The live link switches after tests and reverts on failed health checks. Use `rollback --rev 1 --confirmed` for authorized recovery. Never represent a local snapshot as a public deployment. Connect an authenticated provider separately before cloud releases. Record the outcome after promotion. Repeat `preflight`, upstream review and drift inspection on changes or through an authorized scheduler.
 

@@ -1,6 +1,6 @@
 # Dark Factory
 
-Seven independent skill bundles for an AI coding agent. Start with a problem, recover ideas from an old repository, scout alternatives, change direction, or deliver a tested local build. The host agent does the reasoning. A Python controller handles operations that must be reproducible.
+63 agent skills in seven independent bundles. Start with a problem, recover ideas from an old repository, scout alternatives, change direction, or deliver a tested local build. The host agent does the reasoning. A Python controller handles operations that must be reproducible.
 
 ## Start with an agent
 
@@ -20,7 +20,13 @@ For a workspace that discovers Agent Skills in `.agents/skills`, extract the arc
 | Assurance | Risks, independent scenarios and evidence |
 | Operations | A verified local snapshot, recovery or drift report |
 
-The [operating guide](GUIDE.md) contains the inputs and commands. The three shared skills are [init-factory](skills/init-factory/SKILL.md), [preflight](skills/preflight/SKILL.md) and [run-factory](skills/run-factory/SKILL.md). The [manifest](bundles.json) lists every installed skill.
+The [operating guide](GUIDE.md) contains the inputs and commands. Each bundle includes [init-factory](skills/init-factory/SKILL.md), [preflight](skills/preflight/SKILL.md), [run-factory](skills/run-factory/SKILL.md) and [reconcile-guidance](skills/reconcile-guidance/SKILL.md). The [manifest](bundles.json) lists every installed skill.
+
+## When the first idea changes
+
+The agent separates your goal from the tool you suggest. It checks the current product, looks for a ready-made solution and searches separately for ways to automate work that would repeat later. If an update must carry through, it tests a change made after the initial build. It explains what it tested and what remains uncertain.
+
+You can say “I only need reminders now” or “Does my calendar already do that?” The first can change the goal. The second prompts an investigation. The agent remembers earlier commitments, revisits challenged decisions and explains what changed in chat. It maintains project instructions and preserves conflicting edits for review. You do not have to read or edit the repository.
 
 ## Scope of the automation
 
@@ -45,6 +51,6 @@ python3 -m unittest discover -s tests -v
 python3 scripts/smoke.py
 ```
 
-The smoke rehearsal uses a temporary local workspace and fictional research fixtures. It compares a Python program against a JavaScript reference, checks two releases, rolls back and attempts a stale release. It never publishes externally.
+The smoke rehearsal uses a temporary local workspace and fictional research fixtures. The first Python program matches a JavaScript reference on four initial cases. A protected test rejects it when a reminder moves. The rehearsal fixes that failure, checks two local releases, rolls back and attempts a stale release. It never publishes externally.
 
 To recheck an existing setup use `DARK_TOOLS="$PWD/.tools" python3 -m factory --home .smoke/setup preflight --install`. For an existing working tree, run `python3 -m factory --help` for controller commands. Never commit generated environments, research results, credentials or control directories.

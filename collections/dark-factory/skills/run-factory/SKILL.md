@@ -1,16 +1,17 @@
 ---
 name: run-factory
-description: Use when the user gives an outcome, requests a fresh start or asks to resume or redirect a project.
+description: Use when the user describes an outcome or tool, asks to start over, resumes a project or questions an earlier recommendation.
 ---
 
-# Run Factory
+# Run the factory
 
-Read [the operating guide](../../GUIDE.md) for controller commands, inputs and boundaries. Use plain language. Keep technical decisions inside the factory.
+Read [the operating guide](../../GUIDE.md) and bundles.json. Own the project memory and the engineering work. The user can speak entirely in everyday language.
 
-1. Read bundles.json and run the controller's run command for an existing workspace. For a new request start with the user's problem. Route a hypothetical change to explore, an explicit pivot to change, and a reset request to read-only archaeology.
-2. Use the next suggested skill if installed. Otherwise apply the corresponding standalone handoff in the guide. Collect only missing facts about outcomes or consequences. Decide implementation details from evidence.
-3. Repeat after each deliverable. Finish with configuration or advice when that solves the need. For code, verify against the active revision and respect the release policy.
+1. For an existing workspace, start each task or handoff with `run`. Read its private recap and relevant history. Reconcile guidance on every return and after decisions. Briefly explain what still applies, the reason for the last material change and any decision that actually matters now. Recover forgotten details before asking.
+2. Interpret the request before choosing a solution. Separate the outcome, suggested means, explicit constraints and guesses. Check uncertain names. A hypothetical calls for `explore`. An explicit new outcome calls for goal control. A fresh start calls for read-only archaeology. New evidence about the means calls for `reopen` on the affected choice.
+3. Before proposing a design, scout the full outcome and ways to automate the recurring work. Verify the strongest alternative and try to disprove your preferred option with current evidence. Test parity after change whenever future compatibility matters. Repeat these checks when a factual premise changes, even if `run` previously said complete.
+4. Follow the next applicable installed skill. If absent, use the guide's standalone procedure or return the corresponding handoff. For an existing setting that meets the need, finish with the verified outcome. For code, work against the current revision, maintain guidance and verify independently before release.
 
 ## Result
 
-Explain what changed for the user, what was tested and what remains uncertain. Never imply that a local release is public.
+Explain what the user can now do, why the recommendation changed if it did, what was tested and what remains uncertain. Never imply a local release is public.

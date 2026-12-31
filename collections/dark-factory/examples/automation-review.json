@@ -1,0 +1,13 @@
+[
+  {
+    "index":0,
+    "relevant":true,
+    "reason":"The example covers delivery after an event change.",
+    "source":"example/subscriptions@abc123/events.py#L12",
+    "symbol":"reschedule",
+    "tests":"tests/test_reschedule.py#L5",
+    "issues":"example/subscriptions#4",
+    "license":"unknown",
+    "finding":"Only a connected client receives updates."
+  }
+]

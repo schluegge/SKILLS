@@ -1,0 +1,8 @@
+{
+  "request": "Can we have our own scheduler so reminders keep working when a calendar changes?",
+  "outcome": "Send the right reminder after a calendar change.",
+  "constraints": ["One reminder per person."],
+  "terms": ["calendar change notifications", "event subscriptions", "recurrence exceptions"],
+  "assumptions": ["Building a scheduler is one possible approach."],
+  "unknowns": ["Whether offline edits need immediate delivery."]
+}

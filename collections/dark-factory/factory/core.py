@@ -8,6 +8,8 @@ import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 
+INTENT = "factory-intent"
+
 
 def require(condition, message):
     if not condition:
@@ -177,6 +179,9 @@ def pivot(home, state, args):
     old["checkpoint"] = snapshot
     rev = new_revision(version, title, criteria)
     rev["from"] = source["revision"]
+    rev["reason"] = getattr(args, "reason", None) or (
+        f"Restored goal {source['revision']}" if args.cmd == "restore" else None
+    )
     rev["records"] = json.loads(json.dumps(source["records"]))
     for key, item in rev["records"].items():
         if target != snapshot:
@@ -194,9 +199,23 @@ def pivot(home, state, args):
 
 def record(rev, args, kind, value, payload=None):
     key = name(args.key)
+    require(key != INTENT or kind == "intent", "This key belongs to the request. Use frame.")
     scope = list(dict.fromkeys(args.needs))
     deps = list(dict.fromkeys(args.after))
     records = rev["records"]
+    if kind == "outcome":
+        deps = list(
+            dict.fromkeys(
+                deps
+                + [
+                    k
+                    for k, r in records.items()
+                    if r["kind"] in {"intent", "choice"}
+                    and r["status"] == "active"
+                    and (not scope or not r["needs"] or set(scope).intersection(r["needs"]))
+                ]
+            )
+        )
     require(set(scope) <= set(rev["needs"]), "Unknown requirement key")
     require(
         all(x in records and records[x]["status"] == "active" for x in deps),
@@ -224,6 +243,7 @@ def record(rev, args, kind, value, payload=None):
         "status": "active",
         "payload": payload,
         "revision": rev["revision"],
+        "recorded": now(),
     }
     return {"key": key, "status": "active"}
 
@@ -236,6 +256,17 @@ def invalidate(rev, key):
             if dep in entry["after"] and entry["status"] == "active":
                 entry["status"] = "revalidate"
                 queue.append(other)
+
+
+def search_terms(query):
+    """Treat MCP pagination, language filters and whitespace as one search."""
+    try:
+        args = json.loads(query)
+    except ValueError:
+        args = None
+    if isinstance(args, dict):
+        query = args.get("query") or args.get("section") or args.get("libraryName") or query
+    return " ".join(str(query).casefold().split())
 
 
 def summary(state):
@@ -253,21 +284,42 @@ def summary(state):
         for r in records.values()
         if r["kind"] == "choice" and r["status"] == "active"
     }
-    if open_surveys:
+    searches = {
+        search_terms(r["payload"]["query"])
+        for r in records.values()
+        if r["kind"] == "survey" and r["status"] == "active"
+    }
+    challenges = [
+        r["challenge"] for r in records.values() if r["status"] == "revalidate" and "challenge" in r
+    ]
+    if "intent" not in kinds:
+        step = "interpret-request"
+    elif open_surveys:
         step = "assess-reuse"
+    elif challenges:
+        latest_challenge = max(c["time"] for c in challenges)
+        refreshed = any(
+            r["kind"] == "survey"
+            and r["status"] == "active"
+            and r["payload"]["captured"] > latest_challenge
+            for r in records.values()
+        )
+        step = "choose-reuse-strategy" if refreshed else "scout-automation"
     elif holds:
         step = "assess-impact"
+    elif not searches:
+        step = "scout-solutions"
+    elif len(searches) < 2:
+        step = "scout-automation"
+    elif "choice" not in kinds or any(
+        r["kind"] == "choice" and r["status"] == "active" and not r["payload"].get("reviewed_at")
+        for r in records.values()
+    ):
+        step = "choose-reuse-strategy"
     elif "outcome" in kinds:
         step = "complete"
     elif modes == {"no-build"}:
         step = "learn-from-outcomes"
-    elif "brief" not in kinds:
-        step = "discover-problem"
-    elif "survey" not in kinds:
-        step = "scout-solutions"
-    elif "choice" not in kinds:
-        step = "choose-reuse-strategy"
-
     elif "risk" not in kinds:
         step = "pre-mortem"
     elif "scenario" not in kinds:

@@ -10,14 +10,9 @@ import sys
 import tempfile
 from pathlib import Path
 
-from . import vendor
+from . import memory, vendor
 from .core import execute, fields, git, head, latest, load, now, require, summary, write
 from .harness import adapter, asset, preflight, toolpath, tools
-
-
-def goal_doc(home, rev):
-    require(not (home / "project/specifications").is_symlink(), "Unsafe specification path")
-    write(home / "project/specifications/goal.json", {k: rev[k] for k in ("revision", "goal", "needs")})
 
 
 def init_repo(home, state):
@@ -33,11 +28,10 @@ def init_repo(home, state):
         "tests",
     ):
         (project / folder).mkdir(parents=True)
-    (project / "AGENTS.md").write_bytes(asset("AGENTS.md"))
     (project / ".gitignore").write_text(
         ".env*\n*.pem\n*.key\n*.pfx\nnode_modules/\n.venv/\n__pycache__/\n.pytest_cache/\n.ruff_cache/\ndist/\ntarget/\n"
     )
-    goal_doc(home, latest(state))
+    memory.sync(home, latest(state))
     for file in ("check.py", "requirements.lock"):
         (project / "automation" / file).write_bytes(asset(file))
     ci = asset("ci.yml").decode()
@@ -90,6 +84,7 @@ def clean(home, rev):
         git(home, "branch", "--show-current") == f"goal-{rev['revision']}", "Unexpected project branch"
     )
     require(not git(home, "status", "--porcelain"), "Save or reconcile pending changes")
+    require(not memory.drift(home, rev), "Reconcile stale guidance before continuing")
     brief = load(home / "project/specifications/goal.json")
     require(
         brief == {k: rev[k] for k in ("goal", "revision", "needs")}, "Goal and working tree disagree"
@@ -228,6 +223,18 @@ def approval(home, rev):
         )
         tested.update(check["covers"])
     require(tested == set(rev["needs"]), "Cover every current requirement")
+    for record in rev["records"].values():
+        if record["kind"] != "choice" or record["status"] != "active":
+            continue
+        required = record["payload"]["review"].get("change_check")
+        if required:
+            matches = [c for c in checks if c["name"] == required]
+            require(
+                len(matches) == 1
+                and set(record["needs"]).issubset(matches[0]["covers"])
+                and matches[0]["covers"],
+                f"Include a protected check for later changes: {required}",
+            )
     return policy, hashlib.sha256(
         raw + b"\0" + json.dumps(adapter(home), sort_keys=True).encode()
     ).hexdigest()
@@ -243,8 +250,8 @@ def verify(home, state):
     )
     active = {row["kind"] for row in rev["records"].values() if row["status"] == "active"}
     require(
-        {"risk", "brief", "choice", "task", "scenario"} <= active,
-        "Need a brief, assessed choice, risk, scenario and task",
+        {"risk", "intent", "choice", "task", "scenario"} <= active,
+        "Need a framed request, assessed choice, risk, scenario and task",
     )
     require(
         any(
@@ -253,6 +260,7 @@ def verify(home, state):
         ),
         "This decision calls for no software release",
     )
+    memory.check_reviews(rev)
     policy, fingerprint = approval(home, rev)
     original = head(home)
     readiness = preflight(home, state["profiles"], offline=True)
@@ -317,6 +325,7 @@ def release(home, state):
     rev = latest(state)
     clean(home, rev)
     proof = rev.get("verified", {})
+    memory.check_reviews(rev)
     policy, fingerprint = approval(home, rev)
     require(policy.get("allow_release") is True, "Policy has not enabled local release")
     require(

@@ -9,7 +9,7 @@ Read [the operating guide](../../GUIDE.md) for controller commands, inputs and b
 
 1. Write one sentence naming the beneficiary and desired change. Add success examples, prohibited side effects, scope boundaries and consequential constraints.
 2. Assign stable short requirement keys. Keep a key only when its meaning remains the same. Include data handling and operational limits in the criteria.
-3. Record a brief against the current goal. If it differs materially, propose a revision before committing work.
+3. Check the prior recap for forgotten needs. For a changed outcome, preview a revision first. Use frame to record the request and its interpretation privately. Preserve confirmed constraints. Keep uncertainty out of the public brief.
 
 ## Result
 

@@ -2,7 +2,8 @@
   "shared": [
     "init-factory",
     "preflight",
-    "run-factory"
+    "run-factory",
+    "reconcile-guidance"
   ],
   "harness": [
     "inspect-environment",
@@ -15,6 +16,7 @@
     "evaluate-tooling"
   ],
   "discovery": [
+    "interpret-request",
     "discover-problem",
     "challenge-assumptions",
     "investigate-alternatives",
@@ -37,6 +39,7 @@
   "intelligence": [
     "map-problem-space",
     "scout-solutions",
+    "scout-automation",
     "scout-repositories",
     "scout-history",
     "extract-patterns",
@@ -64,6 +67,7 @@
     "pre-mortem",
     "design-scenarios",
     "verify-equivalence",
+    "test-change-parity",
     "review-quality",
     "verify-independently"
   ],

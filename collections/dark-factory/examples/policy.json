@@ -1,14 +1,32 @@
 {
-  "revision":1,
-  "allow_release":false,
-  "checks":[
+  "revision": 1,
+  "allow_release": false,
+  "checks": [
     {
-      "name":"consumer sees the reminder",
-      "covers":["alert"],
-      "command":["python","src/remind.py"],
-      "stdin":"Ada\n",
-      "exit":0,
-      "stdout":"Reminder for Ada\n"
+      "name": "consumer sees the reminder",
+      "covers": [
+        "alert"
+      ],
+      "command": [
+        "python",
+        "src/remind.py"
+      ],
+      "stdin": "Ada\n",
+      "exit": 0,
+      "stdout": "Reminder for Ada\n"
+    },
+    {
+      "name": "rescheduled event replaces original",
+      "covers": [
+        "alert"
+      ],
+      "command": [
+        "python",
+        "src/remind.py"
+      ],
+      "stdin": "Mina\t2028-04-08\nMina\t2028-05-10\n",
+      "exit": 0,
+      "stdout": "Reminder for Mina on 2028-05-10\n"
     }
   ]
 }

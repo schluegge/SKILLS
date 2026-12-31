@@ -9,7 +9,7 @@ Read [the operating guide](../../GUIDE.md) for controller commands, inputs and b
 
 1. Compare the last processed revision with current changes. Review behavior, fixes, notices, deprecations, tests and dependencies. Include fixes already handled by the target runtime.
 2. Classify each item as applicable, already covered, irrelevant or unresolved. Keep provenance for every skip.
-3. Prepare relevant changes in isolation, rerun conformance checks and advance the recorded baseline only after verification. Use an authorized scheduler for recurring runs.
+3. Reopen a recommendation if new built-in support eliminates custom work or invalidates it. Prepare relevant changes in isolation, rerun conformance and post-update parity checks and advance the recorded baseline only after verification. Use an authorized scheduler for recurring runs.
 
 ## Result
 
