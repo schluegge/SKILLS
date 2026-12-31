@@ -170,14 +170,27 @@ def scan(base):
         )
 
 
+def commit_metadata(rev):
+    author, author_email, committer, email, message = git(
+        "show", "-s", "--format=%an%x00%ae%x00%cn%x00%ce%x00%B", rev
+    ).split("\0", 4)
+    privacy(f"{author} <{author_email}>", f"commit {rev} author")
+    privacy(committer, f"commit {rev} committer name")
+    # GitHub.com web commits and merges use this public service identity. This
+    # is a privacy exception for one committer field, not proof of authorship.
+    if not (committer == "GitHub" and email.partition("@") == ("noreply", "@", "github.com")):
+        privacy(email, f"commit {rev} committer email")
+    privacy(message, f"commit {rev} message")
+    return f"{author} <{author_email}>\n{committer} <{email}>\n{message}"
+
+
 def history():
     seen = set()
     with tempfile.TemporaryDirectory() as tmp:
         base = Path(tmp)
         for rev in git("rev-list", "HEAD").splitlines():
             dest = base / rev
-            body = git("show", "-s", "--format=%an <%ae>%n%cn <%ce>%n%B", rev)
-            privacy(body, "commit metadata")
+            body = commit_metadata(rev)
             dest.mkdir()
             (dest / ".message.txt").write_text(body)
             snapshot(rev, dest, seen)
