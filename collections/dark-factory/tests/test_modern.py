@@ -1,4 +1,5 @@
 import json
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -30,6 +31,20 @@ class Decisions(ControllerCase):
         del decision["review"]["routes"]["redesign"]
         with self.assertRaisesRegex(ValueError, "redesign"):
             memory.validate_review(rev, "plan", decision)
+
+    def test_hook_does_not_change_fresh_packages(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict("os.environ", {"DARK_TOOLS": tmp}):
+            base = Path(tmp)
+            (base / "bin").mkdir()
+            (base / "bin/module.py").write_text("value = 1")
+            hook = base / "bin/detect-secrets-hook"
+            hook.write_text("#!/usr/bin/env python3\nimport module\nassert module.value == 1\n")
+            hook.chmod(0o755)
+            operations.configure_hooks(self.home)
+            before = technology.fingerprint(self.home, [])
+            subprocess.run([self.home / "hooks/pre-push"], check=True, cwd=self.project)
+            self.assertFalse((base / "bin/__pycache__").exists())
+            self.assertEqual(before, technology.fingerprint(self.home, []))
 
     def test_old_state(self):
         state = self.call("history")

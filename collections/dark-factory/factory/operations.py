@@ -74,7 +74,7 @@ def configure_hooks(home):
     }.items():
         path = hooks / hook
         path.write_text(
-            "#!/bin/sh\nexport PATH="
+            "#!/bin/sh\nexport PYTHONDONTWRITEBYTECODE=1\nexport PATH="
             + shlex.quote(toolpath(home))
             + "\nexec "
             + shlex.join([sys.executable, "-I", str(engine), mode])

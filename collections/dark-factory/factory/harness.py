@@ -209,7 +209,12 @@ def preflight(home, profiles, offline=False):
         (folder / "empty.txt").touch()
         (folder / "sample.py").write_text("def test_one() -> None:\n    assert 1 + 1 == 2\n")
         (folder / "sample.ts").write_text("export const n: number = 1;\n")
-        env = {**os.environ, "PATH": toolpath(home), "PYTHONNOUSERSITE": "1"}
+        env = {
+            **os.environ,
+            "PATH": toolpath(home),
+            "PYTHONNOUSERSITE": "1",
+            "PYTHONDONTWRITEBYTECODE": "1",
+        }
         with concurrent.futures.ThreadPoolExecutor(5) as pool:
             jobs = {key: pool.submit(local_check, key, *v, env, folder) for key, v in checks.items()}
             if not offline:
