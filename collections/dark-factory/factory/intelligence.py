@@ -211,7 +211,12 @@ def choose(rev, args):
 
 
 def evaluate(path):
-    rows = load(path)
+    def unique_fields(pairs):
+        values = dict(pairs)
+        require(len(values) == len(pairs), "Duplicate benchmark field")
+        return values
+
+    rows = json.loads(Path(path).read_text(), object_pairs_hook=unique_fields)
     require(isinstance(rows, list) and rows, "Expected paired style benchmark results")
     runs = {}
     for r in rows:
