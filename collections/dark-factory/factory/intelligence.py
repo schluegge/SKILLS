@@ -185,16 +185,12 @@ def choose(rev, args):
     )
     mode = decision["mode"]
     require(mode in ("code", "learn", "independent", "service", "no-build"), "Unknown mode")
-    require(
-        not any(
-            x["kind"] == "survey" and x["status"] != "retired" and not x["payload"]["assessed"]
-            for x in rev["records"].values()
-        ),
-        "Unreviewed search hits",
-    )
     entry = rev["records"].get(decision["survey"])
     require(
-        entry and entry["kind"] == "survey" and entry["status"] == "active",
+        entry
+        and entry["kind"] == "survey"
+        and entry["status"] == "active"
+        and entry["payload"]["assessed"],
         "Expected current assessed survey",
     )
     survey = entry["payload"]
@@ -215,7 +211,12 @@ def choose(rev, args):
 
 
 def evaluate(path):
-    rows = load(path)
+    def unique_fields(pairs):
+        values = dict(pairs)
+        require(len(values) == len(pairs), "Duplicate benchmark field")
+        return values
+
+    rows = json.loads(Path(path).read_text(), object_pairs_hook=unique_fields)
     require(isinstance(rows, list) and rows, "Expected paired style benchmark results")
     runs = {}
     for r in rows:

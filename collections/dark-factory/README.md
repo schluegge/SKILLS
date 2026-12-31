@@ -39,7 +39,9 @@ You can say “I only need reminders now” or “Does my calendar already do th
 
 ## Maintainers working from the source archive
 
-Run the following from the source root. The first command builds the standalone Python zip application and the eight skill archives. The second command sets up the matching test toolchain in the ignored .tools directory and creates a disposable example project. Use a fresh path for a new initialization.
+Run the following from the source root with the pinned packaging-only Markdown parser installed in the active isolated Python environment. The first command builds the standalone Python zip application and the eight skill archives. Released archives and their controller do not require the parser. The second command sets up the matching test toolchain in the ignored .tools directory and creates a disposable example project. Use a fresh path for a new initialization.
+
+Install the source packaging requirements with `python3 -m pip install --only-binary=:all: --require-hashes -r scripts/package-requirements.txt`, or use a previously verified wheelhouse with `--no-index --find-links`. The top-level catalogue tool environment already includes these versions.
 
 ```sh
 python3 scripts/package.py

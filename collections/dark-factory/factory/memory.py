@@ -30,6 +30,28 @@ def last_constraints(state):
     return []
 
 
+def restored_constraints(rev, previous):
+    """Copied intent is historical input, not a current commitment or permission."""
+    item = rev["records"].get(INTENT)
+    if not item or item["kind"] != "intent" or item["revision"] == rev["revision"]:
+        return []
+    return [value for value in item["payload"]["constraints"] if value not in previous]
+
+
+def withdrawn_constraints(state, previous):
+    """Use explicit project decisions, not inferred permissions or semantic matches."""
+    withdrawn = set()
+    for rev in state["revisions"]:
+        for ev in rev["events"]:
+            review = ev.get("restored_constraints_review", {})
+            withdrawn.update(ev.get("removed_constraints", []))
+            withdrawn.update(review.get("not_reinstated", []))
+            withdrawn.difference_update(review.get("reinstated", []))
+            withdrawn.difference_update(ev.get("reinstated_constraints", []))
+    # Do not silently reinterpret an already-active commitment from older state.
+    return sorted(withdrawn.difference(previous))
+
+
 def frame(state, args):
     rev = latest(state)
     data = load(args.file)
@@ -41,7 +63,20 @@ def frame(state, args):
             f"Provide {field} as a list of statements",
         )
     require(data["terms"], "Include alternative terminology for the underlying capability")
-    dropped = [item for item in last_constraints(state) if item not in data["constraints"]]
+    previous = last_constraints(state)
+    pending = restored_constraints(rev, previous)
+    require(
+        not pending or args.confirmed,
+        f"Review restored commitments and explicitly confirm which to reinstate: {pending}",
+    )
+    reinstated = [
+        item for item in withdrawn_constraints(state, previous) if item in data["constraints"]
+    ]
+    require(
+        not reinstated or args.confirmed,
+        f"Confirm reversal of earlier withdrawals: {reinstated}",
+    )
+    dropped = [item for item in previous if item not in data["constraints"]]
     require(
         not dropped or args.confirmed,
         f"Keep earlier commitments or confirm their replacement: {dropped}",
@@ -51,6 +86,14 @@ def frame(state, args):
     result = record(
         rev, SimpleNamespace(key=INTENT, needs=[], after=[]), "intent", data["outcome"], data
     )
+    if pending:
+        review = {
+            "reinstated": [item for item in pending if item in data["constraints"]],
+            "not_reinstated": [item for item in pending if item not in data["constraints"]],
+        }
+        rev["events"].append({"time": now(), "restored_constraints_review": review})
+    if reinstated:
+        rev["events"].append({"time": now(), "reinstated_constraints": reinstated})
     if dropped:
         rev["events"].append({"time": now(), "removed_constraints": dropped})
     return result
@@ -155,6 +198,8 @@ def recap(state):
     rev = latest(state)
     data = intent(rev) or {}
     settled = data.get("constraints", [])
+    prior = last_constraints(state)
+    previous = [] if data else prior
     recommendations = []
     reconsidering = []
     for key, entry in rev["records"].items():
@@ -195,7 +240,9 @@ def recap(state):
         "terms": data.get("terms", []),
         "outcome": data.get("outcome"),
         "settled": settled,
-        "previous_constraints": [] if data else last_constraints(state),
+        "previous_constraints": previous,
+        "restored_constraints_for_review": [] if data else restored_constraints(rev, previous),
+        "withdrawn_constraints": withdrawn_constraints(state, prior),
         "assumptions": data.get("assumptions", []),
         "unknowns": data.get("unknowns", []),
         "recommendations": recommendations,

@@ -53,6 +53,17 @@ class Checks(unittest.TestCase):
         with self.assertRaises(ValueError):
             evaluate(path)
 
+    def test_duplicate_benchmark_verdict_is_not_a_measurement(self):
+        path = self.home / "metrics.json"
+        metrics = '"case":"sample","tokens":1,"seconds":1,"retries":0,"regressions":0'
+        reference = '{"profile":"concise","cost":2,"passed":true,' + metrics + "}"
+        for verdicts in ('"passed":false,"passed":true', '"passed":true,"passed":false'):
+            with self.subTest(verdicts=verdicts):
+                candidate = '{"profile":"candidate","cost":1,' + verdicts + "," + metrics + "}"
+                path.write_text(f"[{reference},{candidate}]")
+                with self.assertRaisesRegex(ValueError, "Duplicate benchmark field"):
+                    evaluate(path)
+
     def test_isolation(self):
         (self.project / ".git").mkdir()
         (self.project / ".git/config").write_text("private")

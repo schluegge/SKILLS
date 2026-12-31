@@ -36,7 +36,7 @@ def init_repo(home, state):
         (project / "automation" / file).write_bytes(asset(file))
     ci = asset("ci.yml").decode()
     if "node" in state["profiles"]:
-        for file in ("package.json", "package-lock.json"):
+        for file in ("package.json", "package-lock.json", "require-node-tests.mjs"):
             (project / "automation" / file).write_bytes(asset(file))
         ci = ci.replace(
             "      - run: python -I",
@@ -46,9 +46,20 @@ def init_repo(home, state):
       - run: npm ci --prefix automation --ignore-scripts && echo "$PWD/automation/node_modules/.bin" >> "$GITHUB_PATH"
       - run: python -I""",
         )
-        ci += "      - run: node --test\n"
+        ci += (
+            "      - run: node --test --test-reporter=spec --test-reporter-destination=stdout"
+            " --test-reporter=./automation/require-node-tests.mjs --test-reporter-destination=stderr\n"
+        )
     if "python" in state["profiles"]:
         ci += "      - run: basedpyright src && python -m pytest -q\n"
+    if "adapter" in state["profiles"]:
+        # Host-only recipes may contain paths or commands not approved for CI.
+        ci += (
+            "      - name: Adapter coverage requires a reviewed CI binding\n"
+            "        run: |\n"
+            '          echo "Local adapter checks are not bound to CI. See the factory guide."\n'
+            "          exit 1\n"
+        )
     (project / ".github/workflows/checks.yml").write_text(ci)
     git(home, "init", "-b", "goal-1")
     git(home, "config", "user.name", "Dark Factory")

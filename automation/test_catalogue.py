@@ -88,6 +88,28 @@ class TestCatalogue(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "every evaluation"):
             score(self.root, path)
 
+    def test_commonmark_source_links(self):
+        target = self.doc.parent / "Monday guide.md"
+        target.write_text("# guide")
+        original = self.doc.read_text()
+        for markup in [
+            "[guide](  Monday%20guide.md)",
+            "[guide][today]\n\n[today]: Monday%20guide.md",
+            "`[sample](not-published.md)`",
+        ]:
+            with self.subTest(markup=markup):
+                self.doc.write_text(original + "\n" + markup + "\n")
+                generate(self.root)
+        for markup in [
+            "[missing](  missing.md)",
+            "[missing][elsewhere]\n\n[elsewhere]: missing.md",
+            "[file](file:///missing.md)",
+        ]:
+            with self.subTest(markup=markup):
+                self.doc.write_text(original + "\n" + markup + "\n")
+                with self.assertRaisesRegex(ValueError, "external local"):
+                    generate(self.root)
+
     def test_private_identity(self):
         privacy("123+user@users.noreply.github.com", "author")
         with self.assertRaisesRegex(ValueError, "email"):

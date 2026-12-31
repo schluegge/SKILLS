@@ -102,6 +102,124 @@ class Memory(ControllerCase):
         self.call("frame", updated, "--rev", 2, "--confirmed")
         self.assertEqual(self.call("recap")["settled"], [])
 
+    def restored_frames(self, old="Reopen unsaved text."):
+        current = "Disable external sync."
+        self.frame(constraints=["Work offline.", old])
+        self.call("change", "Edit locally", "--rev", 1, "--confirmed")
+
+        def make_frame(name, constraints):
+            doc = json.loads((ROOT / "examples/frame.json").read_text())
+            return self.data(name, {**doc, "constraints": constraints})
+
+        short = make_frame("missing", ["Work offline.", current])
+        both = make_frame("both", ["Work offline.", current, old])
+        self.call("frame", short, "--rev", 2, "--confirmed")
+        self.call("restore", 1, "--rev", 2, "--confirmed")
+        return short, both, old, current
+
+    def test_restore_cannot_silently_discard_target_constraint(self):
+        short, _, old, current = self.restored_frames()
+        before = (self.home / "state.json").read_bytes()
+        denied = self.call("frame", short, "--rev", 3, bad=True)
+        self.assertIn(old, denied["error"])
+        self.assertEqual((self.home / "state.json").read_bytes(), before)
+        recap = self.call("recap")
+        self.assertEqual(recap["settled"], [])
+        self.assertEqual(recap["previous_constraints"], ["Work offline.", current])
+        self.assertEqual(recap["restored_constraints_for_review"], [old])
+        self.call("frame", short, "--rev", 3, "--confirmed")
+        self.assertEqual(self.call("recap")["settled"], ["Work offline.", current])
+        events = self.call("history")["revisions"][-1]["events"]
+        review = next(
+            e["restored_constraints_review"] for e in events if "restored_constraints_review" in e
+        )
+        self.assertEqual(review, {"reinstated": [], "not_reinstated": [old]})
+        self.assertTrue(self.call("frame", short, "--rev", 3)["unchanged"])
+
+    def test_restore_cannot_silently_reinstate_prior_authority(self):
+        _, both, old, _ = self.restored_frames("Permit a local indexing helper.")
+        policy = self.home / "policy.json"
+        original = policy.read_bytes()
+        before = (self.home / "state.json").read_bytes()
+        self.call("frame", both, "--rev", 3, bad=True)
+        self.assertEqual((self.home / "state.json").read_bytes(), before)
+        public = json.loads((self.project / "specifications/context.json").read_text())
+        self.assertFalse(public["framed"])
+        self.assertEqual(public["constraints"], [])
+        self.call("frame", both, "--rev", 3, "--confirmed")
+        events = self.call("history")["revisions"][-1]["events"]
+        review = next(
+            e["restored_constraints_review"] for e in events if "restored_constraints_review" in e
+        )
+        self.assertEqual(review, {"reinstated": [old], "not_reinstated": []})
+        self.assertEqual(policy.read_bytes(), original)
+        self.assertFalse(json.loads(original)["allow_release"])
+
+    def test_unframed_pivot_retains_restore_review(self):
+        short, _, old, _ = self.restored_frames()
+        self.call("change", "Another editing goal", "--rev", 3, "--confirmed")
+        self.assertIn(old, self.call("frame", short, "--rev", 4, bad=True)["error"])
+
+    def test_restore_with_identical_constraints_needs_no_extra_confirmation(self):
+        self.frame()
+        self.call("change", "New goal", "--rev", 1, "--confirmed")
+        self.call("frame", ROOT / "examples/frame.json", "--rev", 2)
+        self.call("restore", 1, "--rev", 2, "--confirmed")
+        self.assertEqual(self.call("recap")["restored_constraints_for_review"], [])
+        self.call("frame", ROOT / "examples/frame.json", "--rev", 3)
+
+    def test_exact_restore_decline_requires_confirmed_reversal(self):
+        short, _, old, _ = self.restored_frames("Include an optional cloud-upload affordance.")
+        self.call("frame", short, "--rev", 3, "--confirmed")
+        unrelated_doc = json.loads(short.read_text())
+        unrelated_doc["constraints"].append("Display keyboard shortcuts.")
+        unrelated = self.data("unrelated", unrelated_doc)
+        self.call("frame", unrelated, "--rev", 3)
+        attempted_doc = {
+            **unrelated_doc,
+            "constraints": unrelated_doc["constraints"] + [old],
+        }
+        attempted = self.data("attempted", attempted_doc)
+        paths = (
+            self.home / "state.json",
+            self.home / "policy.json",
+            self.project / "specifications/context.json",
+        )
+        before = [p.read_bytes() for p in paths]
+        refusal = self.call("frame", attempted, "--rev", 3, bad=True)
+        self.assertIn(old, refusal["error"])
+        self.assertEqual([p.read_bytes() for p in paths], before)
+        self.assertIn(old, self.call("recap")["withdrawn_constraints"])
+        self.assertNotIn(old, paths[-1].read_text())
+        self.call("frame", attempted, "--rev", 3, "--confirmed")
+        events = self.call("history")["revisions"][-1]["events"]
+        self.assertTrue(any(e.get("reinstated_constraints") == [old] for e in events))
+        self.assertNotIn(old, self.call("recap")["withdrawn_constraints"])
+        self.assertTrue(self.call("frame", attempted, "--rev", 3)["unchanged"])
+        self.assertEqual(paths[1].read_bytes(), before[1])
+        self.call("frame", unrelated, "--rev", 3, "--confirmed")
+        self.call("frame", attempted, "--rev", 3, bad=True)
+
+    def test_restore_decline_survives_subsequent_revision(self):
+        short, both, old, _ = self.restored_frames()
+        self.call("frame", short, "--rev", 3, "--confirmed")
+        self.call("change", "Another editing goal", "--rev", 3, "--confirmed")
+        self.call("frame", short, "--rev", 4)
+        self.call("frame", both, "--rev", 4, bad=True)
+        self.call("frame", both, "--rev", 4, "--confirmed")
+        self.call("change", "Another editing goal again", "--rev", 4, "--confirmed")
+        self.call("frame", both, "--rev", 5)
+        self.assertNotIn(old, self.call("recap")["withdrawn_constraints"])
+
+    def test_withdrawn_constraint_from_ordinary_frame_is_not_new_context(self):
+        original = ROOT / "examples/frame.json"
+        short = self.data("short", {**json.loads(original.read_text()), "constraints": []})
+        self.frame()
+        self.call("frame", short, "--rev", 1, "--confirmed")
+        self.call("frame", original, "--rev", 1, bad=True)
+        self.call("frame", original, "--rev", 1, "--confirmed")
+        self.assertTrue(self.call("frame", original, "--rev", 1)["unchanged"])
+
     def test_guidance_drift(self):
         template = self.project / "AGENTS.md"
         template.write_text("Old advice. Mandate the original prototype.")

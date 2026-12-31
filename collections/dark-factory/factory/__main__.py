@@ -151,6 +151,23 @@ def parser():
     return p
 
 
+def branch_recovery(home, rev):
+    """Git checkout and controller state are separate publications."""
+    expected = f"goal-{rev['revision']}"
+    project = home / "project"
+    unknown = {"expected_branch": expected, "actual_branch": None}
+    try:
+        # Git otherwise discovers an enclosing repository when the project's own metadata is missing.
+        if project.is_symlink() or Path(git(home, "rev-parse", "--show-toplevel")).resolve() != project:
+            return {**unknown, "reason": "unexpected-project-root"}
+        actual = git(home, "branch", "--show-current")
+    except (ValueError, OSError, subprocess.SubprocessError):
+        return {**unknown, "reason": "unavailable-project-git"}
+    if actual != expected:
+        return {"expected_branch": expected, "actual_branch": actual or None}
+    return None
+
+
 def dispatch(home, state, args):
     rev = latest(state)
     cmd = args.cmd
@@ -169,8 +186,12 @@ def dispatch(home, state, args):
     if cmd == "run":
         out = core.summary(state)
         out["recap"] = memory.recap(state)
-        out["guidance_drift"] = memory.drift(home, rev)
-        if out["guidance_drift"]:
+        recovery = branch_recovery(home, rev)
+        out["guidance_drift"] = None if recovery and recovery.get("reason") else memory.drift(home, rev)
+        if recovery:
+            out["next"] = "recover-project-branch"
+            out["recovery"] = recovery
+        elif out["guidance_drift"]:
             out["next"] = "reconcile-guidance"
         out["project"] = str(home / "project")
         readiness = home / "readiness.json"
@@ -275,6 +296,14 @@ def execute(args):
             args.cmd = "run"
             return dispatch(home, state, args)
         state = load(path)
+        # History and live-release health are independent of the current checkout.
+        # Do not let a guidance rewrite hide a partial pivot or detached branch.
+        if args.cmd not in {"run", "history", "recap", "health"}:
+            recovery = branch_recovery(home, latest(state))
+            if recovery:
+                raise ValueError(
+                    "Project branch recovery required. Use run to inspect expected and actual branches."
+                )
         # Revoke an old verdict *before* running verification, even if a check fails.
         if args.cmd == "verify" and args.rev == latest(state)["revision"]:
             latest(state).pop("verified", None)
