@@ -70,6 +70,9 @@ def parser():
     action("frame", "distinguish the desired outcome from proposed means", True, True).add_argument(
         "file"
     )
+    a = action("challenge", "compare the incumbent against a fresh design", True)
+    a.add_argument("key")
+    a.add_argument("reason")
     a = action("reopen", "revisit a solution when new evidence arrives", True)
     a.add_argument("key")
     a.add_argument("reason")
@@ -200,7 +203,7 @@ def dispatch(home, state, args):
             rev.pop("verified", None)
         return out
     rev.pop("verified", None)
-    if cmd == "reopen":
+    if cmd in {"challenge", "reopen"}:
         return memory.reopen(rev, args)
     if cmd == "vendor":
         return vendor.capture(home, rev, args)
@@ -266,7 +269,7 @@ def execute(args):
                 extra = harness.parse_adapter(load(args.adapter))
                 write(home / "adapter.json", extra)
                 profiles.append("adapter")
-            state = {"version": 1, "profiles": profiles, "revisions": [rev]}
+            state = {"version": 2, "profiles": profiles, "revisions": [rev]}
             operations.init_repo(home, state)
             write(path, state)
             if not args.offline:
@@ -275,6 +278,7 @@ def execute(args):
             args.cmd = "run"
             return dispatch(home, state, args)
         state = load(path)
+        memory.migrate(state)
         # Revoke an old verdict *before* running verification, even if a check fails.
         if args.cmd == "verify" and args.rev == latest(state)["revision"]:
             latest(state).pop("verified", None)
@@ -291,6 +295,7 @@ def execute(args):
             "restore",
             "frame",
             "reopen",
+            "challenge",
             "choose",
             "record",
             "resolve",

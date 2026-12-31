@@ -3,7 +3,9 @@
     "init-factory",
     "preflight",
     "run-factory",
-    "reconcile-guidance"
+    "reconcile-guidance",
+    "challenge-incumbents",
+    "maintain-decisions"
   ],
   "harness": [
     "inspect-environment",
@@ -26,7 +28,10 @@
     "explore-pivot",
     "change-goal",
     "assess-impact",
-    "restore-goal"
+    "restore-goal",
+    "design-from-scratch",
+    "establish-principles",
+    "define-success-metrics"
   ],
   "archaeology": [
     "excavate-repository",
@@ -34,7 +39,8 @@
     "extract-domain-knowledge",
     "characterize-behavior",
     "classify-findings",
-    "reconstruct-specification"
+    "reconstruct-specification",
+    "explain-existing-system"
   ],
   "intelligence": [
     "map-problem-space",
@@ -50,7 +56,9 @@
     "map-integration-options",
     "evaluate-ownership",
     "choose-reuse-strategy",
-    "evaluate-exit-strategy"
+    "evaluate-exit-strategy",
+    "scout-tooling",
+    "scout-substitutes"
   ],
   "engineering": [
     "design-architecture",
@@ -61,7 +69,8 @@
     "compose-solutions",
     "build-gap",
     "diagnose-failure",
-    "manage-divergence"
+    "manage-divergence",
+    "eliminate-complexity"
   ],
   "assurance": [
     "pre-mortem",

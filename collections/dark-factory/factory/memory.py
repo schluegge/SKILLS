@@ -40,6 +40,19 @@ def frame(state, args):
             isinstance(values, list) and all(isinstance(s, str) and s.strip() for s in values),
             f"Provide {field} as a list of statements",
         )
+    for key in ("principles", "research"):
+        items = data.get(key, [])
+        require(
+            isinstance(items, list) and all(isinstance(s, str) and s.strip() for s in items),
+            f"Invalid {key}",
+        )
+    metrics = data.get("metrics", {})
+    require(
+        isinstance(metrics, dict)
+        and set(metrics) <= set(rev["needs"])
+        and all(isinstance(m, str) and m.strip() for m in metrics.values()),
+        "Match public metrics to current needs",
+    )
     require(data["terms"], "Include alternative terminology for the underlying capability")
     dropped = [item for item in last_constraints(state) if item not in data["constraints"]]
     require(
@@ -90,6 +103,18 @@ def validate_review(rev, key, decision):
         review["basis"] in ("observed", "documented"),
         "Check the current source or run a direct probe first",
     )
+    routes = review.get("routes")
+    fields(routes, "maintain", "replace", "redesign", "eliminate")
+    require(
+        len({routes[k].strip().casefold() for k in ("maintain", "replace", "redesign", "eliminate")})
+        == 4,
+        "Compare four distinct routes",
+    )
+    fields(review, "greenfield", "incumbent", "migration", "reconsider_when", "benchmark")
+    require(
+        review.get("selected") in ("maintain", "replace", "redesign", "eliminate"), "Select a route"
+    )
+    require(review.get("risk") in ("routine", "significant", "high"), "Classify decision risk")
     searches = [review["outcome_search"], review["automation_search"]]
     if "change_check" in review:
         fields(review, "change_check")
@@ -151,6 +176,23 @@ def validate_review(rev, key, decision):
     return dependencies
 
 
+def current(choice):
+    return bool(choice.get("reviewed_at") and choice.get("review", {}).get("routes"))
+
+
+def migrate(state):
+    require(state.get("version") in (1, 2), "Unsupported state version")
+    if state["version"] == 1:
+        state["version"] = 2
+        rev = latest(state)
+        rev.pop("verified", None)
+        for key, row in rev["records"].items():
+            if row["kind"] == "choice" and row["status"] == "active" and not current(row["payload"]):
+                row["status"] = "revalidate"
+                invalidate(rev, key)
+        rev["events"].append({"time": now(), "migration": "v1 to v2"})
+
+
 def recap(state):
     rev = latest(state)
     data = intent(rev) or {}
@@ -161,7 +203,7 @@ def recap(state):
         if entry["kind"] != "choice" or entry["status"] == "retired":
             continue
         choice = entry["payload"]
-        if entry["status"] != "active" or not choice.get("reviewed_at"):
+        if entry["status"] != "active" or not current(choice):
             reconsidering.append(
                 {
                     "key": key,
@@ -196,6 +238,8 @@ def recap(state):
         "outcome": data.get("outcome"),
         "settled": settled,
         "previous_constraints": [] if data else last_constraints(state),
+        "principles": data.get("principles", []),
+        "metrics": data.get("metrics", {}),
         "assumptions": data.get("assumptions", []),
         "unknowns": data.get("unknowns", []),
         "recommendations": recommendations,
@@ -209,7 +253,7 @@ def check_reviews(rev):
     require(
         intent(rev)
         and all(
-            r["payload"].get("reviewed_at")
+            current(r["payload"])
             for r in rev["records"].values()
             if r["kind"] == "choice" and r["status"] == "active"
         ),
@@ -230,7 +274,7 @@ def guidance(rev):
         if entry["kind"] != "choice" or entry["status"] == "retired":
             continue
         choice = entry["payload"]
-        if data and entry["status"] == "active" and choice.get("reviewed_at"):
+        if data and entry["status"] == "active" and current(choice):
             summary[key] = choice["review"]["handoff"]
         else:
             held.append(key)
@@ -241,7 +285,41 @@ def guidance(rev):
         "active_approaches": summary,
         "pending_review": held,
     }
+    details = data or {}
+
+    def page(title, lines):
+        return (
+            f"# {title}\n\nGoal revision {rev['revision']}\n\n"
+            + "".join(f"- {line}\n" for line in lines)
+        ).encode()
+
     return {
+        "specifications/design-principles.md": page(
+            "Design principles",
+            [
+                *public["constraints"],
+                *details.get("principles", []),
+                "Prefer less ongoing work among equally safe options. Reconsider existing tools.",
+            ],
+        ),
+        "specifications/project-goals.md": page(
+            "Project goals",
+            [
+                rev["goal"],
+                *(
+                    f"{key} — {need}. {details.get('metrics', {}).get(key, '')}".strip()
+                    for key, need in rev["needs"].items()
+                ),
+            ],
+        ),
+        "specifications/empirical-research.md": page(
+            "Evidence standards",
+            [
+                "Compare maintenance, replacement, redesign and elimination against the same required behavior.",
+                "Verify the hardest transition, a negative case and recovery independently.",
+                *details.get("research", []),
+            ],
+        ),
         "AGENTS.md": asset("AGENTS.md"),
         "specifications/goal.json": encode({k: rev[k] for k in ("revision", "goal", "needs")}),
         "specifications/context.json": encode(public),
