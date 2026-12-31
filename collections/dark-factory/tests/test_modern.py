@@ -129,6 +129,36 @@ class Versions(unittest.TestCase):
         self.assertEqual(technology.stable_runtime("runtime:bwrap", {"tag_name": "v1.0.1"}), "1.0.1")
         self.assertEqual(technology.stable_runtime("runtime:npm", {"version": "11.0.0"}), "11.0.0")
 
+    def test_installed_package_edits(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict("os.environ", {"DARK_TOOLS": tmp}):
+            home = Path(tmp)
+            for path in ["lib/python3.12/site-packages/tool/cli.py", "node/node_modules/tool/index.js"]:
+                module = home / path
+                module.parent.mkdir(parents=True)
+                module.write_text("before")
+                before = technology.fingerprint(home, ["python", "node"])
+                module.write_text("edited")
+                self.assertNotEqual(before, technology.fingerprint(home, ["python", "node"]))
+
+    def test_expired_reviews_and_evidence(self):
+        timestamp = "2026-01-08T00:00:00+00:00"
+        fresh = {
+            "reviewed_at": timestamp,
+            "evidence_at": timestamp,
+            "review": {"routes": {"maintain": "test"}},
+        }
+        with patch.object(technology, "now", return_value=timestamp):
+            self.assertTrue(memory.current(fresh))
+            for field in ("reviewed_at", "evidence_at"):
+                for bad in (None, "invalid", "2026-01-01T00:00:00+00:00", "2026-01-09T00:00:00+00:00"):
+                    choice = {**fresh, field: bad}
+                    self.assertFalse(memory.current(choice))
+                    rev = {
+                        "records": {"item": {"kind": "choice", "status": "active", "payload": choice}}
+                    }
+                    with self.assertRaisesRegex(ValueError, "current evidence"):
+                        memory.check_choices(rev)
+
     def test_lock_drift(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict("os.environ", {"DARK_TOOLS": tmp}):
             home = Path(tmp)

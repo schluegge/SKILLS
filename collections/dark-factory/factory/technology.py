@@ -3,6 +3,7 @@
 import concurrent.futures
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -123,6 +124,34 @@ def inventory(home, profiles, *, runtimes=True):
     return rows
 
 
+def package_digest(base, profiles):
+    """Cover package code and executables even when a local edit preserves version metadata."""
+    roots = [base / "bin", *base.glob("lib/python*/site-packages")]
+    if "node" in profiles:
+        roots.append(base / "node/node_modules")
+    entries = {}
+
+    def failed(error):
+        raise error
+
+    for root in roots:
+        if not root.is_dir():
+            continue
+        for directory, subdirs, files in os.walk(root, onerror=failed):
+            for name in [*subdirs, *files]:
+                path = Path(directory) / name
+                key = str(path.relative_to(base))
+                if path.is_symlink():
+                    entries[key] = ["link", os.readlink(path)]
+                elif path.is_file():
+                    with path.open("rb") as stream:
+                        entries[key] = [
+                            path.stat().st_mode,
+                            hashlib.file_digest(stream, "sha256").hexdigest(),
+                        ]
+    return stamp(entries)
+
+
 def fingerprint(home, profiles):
     base = harness.tools(home)
     runtime = {}
@@ -140,7 +169,7 @@ def fingerprint(home, profiles):
     for path in [
         base / "requirements.lock",
         base / "node/package.json",
-        *base.glob("node/node_modules/@typescript/*/lib/tsc"),
+        base / "pyvenv.cfg",
         base / "node/package-lock.json",
         home / "hooks/check.py",
         home / "hooks/pre-push",
@@ -155,7 +184,7 @@ def fingerprint(home, profiles):
     versions = {
         k: (v["installed"], v["pinned"]) for k, v in inventory(home, profiles, runtimes=False).items()
     }
-    return stamp([profiles, runtime, versions])
+    return stamp([profiles, runtime, versions, package_digest(base, profiles)])
 
 
 def lookup(key):
@@ -185,11 +214,11 @@ def lookup(key):
 
 
 def due(row, hours=24):
-    return (
-        not row.get("checked")
-        or (datetime.fromisoformat(now()) - datetime.fromisoformat(row["checked"])).total_seconds()
-        >= hours * 3600
-    )
+    try:
+        age = (datetime.fromisoformat(now()) - datetime.fromisoformat(row["checked"])).total_seconds()
+    except (ValueError, KeyError, TypeError):
+        return True
+    return not 0 <= age < hours * 3600
 
 
 def freshness(home, profiles, offline=False, force=False):

@@ -8,7 +8,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from . import harness, operations, technology
+from . import harness, memory, operations, technology
 from .core import execute, git, head, latest, load, require, write
 
 
@@ -75,6 +75,7 @@ def check_candidate(home, state, commit):
 
 def queue(home, state, commits, land=False):
     rev = latest(state)
+    memory.check_choices(rev)
     operations.clean(home, rev)
     policy, signature = operations.approval(home, rev)
     require(
@@ -150,6 +151,7 @@ def queue(home, state, commits, land=False):
     attempt(commits)
     report["candidate"] = base
     if land and report["passed"]:
+        memory.check_choices(rev)
         require(
             head(home) == original
             and operations.approval(home, rev)[1] == signature

@@ -212,10 +212,10 @@ def dispatch(home, state, args):
         out["reconsider"] = [
             k
             for k, r in rev["records"].items()
-            if r["kind"] == "choice"
-            and r["status"] == "active"
-            and technology.due({"checked": r["payload"].get("reviewed_at")}, 168)
+            if r["kind"] == "choice" and r["status"] == "active" and not memory.current(r["payload"])
         ]
+        if out["reconsider"]:
+            out["next"] = "choose-reuse-strategy"
         policy = load(home / "policy.json")
         out["risk"] = assurance.risk(rev, policy)
         if out["risk"] in ("significant", "high") and out["next"] == "verify-independently":

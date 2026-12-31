@@ -8,6 +8,7 @@ from types import SimpleNamespace
 
 from .core import INTENT, fields, invalidate, latest, load, now, record, require, search_terms
 from .harness import asset
+from .technology import due
 
 
 def intent(rev):
@@ -171,13 +172,16 @@ def validate_review(rev, key, decision):
                 captured and captured > challenge["time"],
                 "Recheck the cited source or repeat the observation after reopening",
             )
+    require(not due({"checked": captured}, 168), "Refresh the cited evidence before choosing")
     decision["evidence_at"] = captured
     decision["reviewed_at"] = now()
     return dependencies
 
 
 def current(choice):
-    return bool(choice.get("reviewed_at") and choice.get("review", {}).get("routes"))
+    return bool(choice.get("review", {}).get("routes")) and all(
+        not due({"checked": choice.get(key)}, 168) for key in ("reviewed_at", "evidence_at")
+    )
 
 
 def migrate(state):
@@ -250,9 +254,13 @@ def recap(state):
 
 
 def check_reviews(rev):
+    require(intent(rev), "Recheck the request before delivery")
+    check_choices(rev)
+
+
+def check_choices(rev):
     require(
-        intent(rev)
-        and all(
+        all(
             current(r["payload"])
             for r in rev["records"].values()
             if r["kind"] == "choice" and r["status"] == "active"
