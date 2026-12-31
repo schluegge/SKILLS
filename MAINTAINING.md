@@ -28,6 +28,10 @@ Release tags follow `collection-id/vX.Y.Z`. Verify and run `python3 automation/m
 
 The weekly check reruns the tool and research probes, dependency audits and local link validation. Dependabot tracks available updates. Review failures and upstream changes, test compatibility and use the same checked update path. Escalate a change in permissions, cost, data handling or promised behavior before committing to it.
 
+### Dark Factory: publish a skill reference
+
+Link directly from `SKILL.md` using CommonMark to `references/<name>.md` to declare one public reference for that skill. A selected skill carries its named reference; a trimmed bundle without that skill does not. Publish only reviewed, regular files. Do not link private or generated files. The source tools use markdown-it-py to resolve CommonMark links and images. A named reference may point to another already included file, but may not add resources transitively. Scripts, binary assets, implicit includes, raw HTML and free-form paths are out of scope. Unsupported local links stop packaging; literal code/text does not declare a resource. Run the package-resource and portable tests on a trusted, stationary source snapshot and use an empty, trusted output directory.
+
 ## Failure rehearsal
 
 | Potential failure | Prevention and recovery |

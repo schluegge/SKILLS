@@ -2,9 +2,12 @@
 
 import json
 import re
-from urllib.parse import unquote
+from pathlib import PureWindowsPath
+from urllib.parse import unquote, urlsplit
 
 import yaml
+from markdown_it import MarkdownIt
+from markdown_it.tree import SyntaxTreeNode
 
 
 def ensure(ok, message):
@@ -37,16 +40,44 @@ def read(path):
     return json.loads(path.read_text(), object_pairs_hook=unique)
 
 
+class ReferenceParser(MarkdownIt):
+    # Parse-only, so invalid URL schemes can be rejected rather than ignored.
+    def validateLink(self, url):
+        return True
+
+
 def check_links(path, base):
-    for ref in re.findall(r"\]\(([^ )]+)", path.read_text()):
-        target = unquote(ref.split("#")[0])
-        if not target or target.startswith(("https://", "http://", "mailto:")):
+    text = path.read_text()
+    if path.name == "SKILL.md":
+        text = text.split("---\n", 2)[-1]
+    for node in SyntaxTreeNode(ReferenceParser("commonmark").parse(text)).walk():
+        ensure(node.type not in {"html_block", "html_inline"}, f"Unsupported raw HTML in {path}")
+        field = {"link": "href", "image": "src"}.get(node.type)
+        if not field:
             continue
-        dest = (path.parent / target).resolve()
+        ref = node.attrs[field]
+        url = urlsplit(ref)
+        if url.scheme in {"http", "https", "mailto"}:
+            continue
+        target = unquote(url.path, errors="strict")
         ensure(
-            dest.is_relative_to(base.resolve()) and dest.exists(),
+            not (
+                url.scheme
+                or url.netloc
+                or url.query
+                or PureWindowsPath(target).drive
+                or target.startswith("/")
+                or "\\" in target
+                or any(ord(char) < 32 or ord(char) == 127 for char in target)
+            ),
             f"Broken or external local path in {path}: {ref}",
         )
+        if target:
+            dest = (path.parent / target).resolve()
+            ensure(
+                dest.is_relative_to(base.resolve()) and dest.exists(),
+                f"Broken or external local path in {path}: {ref}",
+            )
 
 
 def skills(folder, entry):
