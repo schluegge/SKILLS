@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$local_ref" != "(delete)" ] || continue
+  if [ "$remote_ref" = refs/heads/main ] && ! echo "$remote_sha" | grep -Eq '^0+$'; then
+    echo 'Use a checked pull request to update main.' >&2
+    exit 1
+  fi
+  test "$(git rev-parse "$local_sha^{commit}")" = "$(git rev-parse HEAD)" || exit 1
+done
+test -z "$(git status --porcelain)" || { echo 'Check a clean checkout before pushing.' >&2; exit 1; }
+exec python3 automation/manage.py check

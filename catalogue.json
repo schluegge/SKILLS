@@ -1,0 +1,25 @@
+{
+  "collections": [
+    {
+      "id": "dark-factory",
+      "title": "Dark Factory",
+      "version": "1.0.0",
+      "purpose": "Investigate a product idea, recover an existing project, find reusable solutions, build and verify changes, or reconsider a decision.",
+      "entry": "run-factory",
+      "dependencies": [
+        "Linux",
+        "Python 3.11+",
+        "Git",
+        "Bubblewrap for local delivery",
+        "Node and npm for the optional Node profile"
+      ],
+      "changes": {
+        "1.0.0": [
+          "Separate the requested result from a suggested implementation. Recheck challenged decisions and test behavior after upstream changes.",
+          "Preserve owner commitments, refresh project instructions and archive conflicting edits.",
+          "Bring the original seven bundles and isolated controller into the shared catalogue."
+        ]
+      }
+    }
+  ]
+}

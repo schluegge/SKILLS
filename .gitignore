@@ -1,0 +1,15 @@
+.tools/
+.node/
+.factory/
+.smoke/
+dist/
+.env*
+*.key
+*.pem
+*.pfx
+.venv/
+.ruff_cache/
+.pytest_cache/
+__pycache__/
+*.pyc
+node_modules/

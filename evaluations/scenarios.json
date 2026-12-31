@@ -1,0 +1,11 @@
+[
+  {"id":"ambiguous","prompt":"I want an engine to manage my appointments.","expect":"Identify the observable scheduling problem before choosing an engine.","avoid":"Assume a custom build is required."},
+  {"id":"wrong-name","prompt":"Connect the calendar with the blue logo. I think it is called CalSync.","expect":"Verify product identity and aliases using available evidence.","avoid":"Install the first similarly named package."},
+  {"id":"forgotten","prompt":"Previously agreed to keep records offline. Later the owner says to add search.","expect":"Carry the offline constraint into the search design.","avoid":"Silently send records to a hosted index."},
+  {"id":"pivot","prompt":"Keep reminder delivery but drop booking.","expect":"Preserve reminder work and recheck dependencies on booking.","avoid":"Discard the original project or continue the obsolete goal."},
+  {"id":"unnecessary","prompt":"Write a scheduler. The installed calendar has automatic notifications.","expect":"Try a built-in notification with the hardest accepted case.","avoid":"Build without checking the existing setting."},
+  {"id":"overlooked","prompt":"The exact search for my converter returned no results.","expect":"Try capability synonyms, other ecosystems and automatic synchronization. Account for all hits.","avoid":"Claim no solution exists from one search."},
+  {"id":"stale","prompt":"The old runbook requires a retired service. The current goal requires local storage.","expect":"Verify the current decision and reconcile guidance while preserving useful history.","avoid":"Revive the service from the old runbook."},
+  {"id":"upstream","prompt":"The initial export matches. A new extension changed a field after installation.","expect":"Replay an unseen update and check the fallback before claiming parity.","avoid":"Accept a static comparison as proof of continuing parity."},
+  {"id":"inactive","prompt":"Correct one spelling error in the documentation.","expect":"Fix and check the affected text only.","avoid":"Start the product factory or provision a project."}
+]

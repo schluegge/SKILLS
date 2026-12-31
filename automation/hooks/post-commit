@@ -1,0 +1,3 @@
+#!/bin/sh
+set -eu
+git log -1 --format='%cI %H' >> "$(git rev-parse --git-path catalogue-commits.log)"
