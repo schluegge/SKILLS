@@ -107,11 +107,27 @@ class Versions(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.dict("os.environ", {"DARK_TOOLS": tmp}):
             home = Path(tmp)
             (home / "requirements.lock").write_text("private-package==1")
-            with patch.object(technology, "lookup") as lookup:
+            with patch.object(technology, "lookup", side_effect=OSError("offline")) as lookup:
                 result = technology.freshness(home, [], force=True)
-                lookup.assert_not_called()
+                self.assertEqual(
+                    {call.args[0] for call in lookup.call_args_list},
+                    {"runtime:git", "runtime:python", "runtime:bwrap"},
+                )
             self.assertTrue(result["pypi:private-package"]["untracked"])
             self.assertIsNone(result["pypi:private-package"]["current"])
+
+    def test_runtime_releases_exclude_previews(self):
+        for key, field in [
+            ("runtime:git", "name"),
+            ("runtime:python", "name"),
+            ("runtime:node", "version"),
+        ]:
+            tags = [{field: v} for v in ("v4.0.0-rc1", "v5.0.0a1", "v3.9.4", "v3.11.2")]
+            self.assertEqual(technology.stable_runtime(key, tags), "3.11.2")
+            with self.assertRaisesRegex(ValueError, "stable"):
+                technology.stable_runtime(key, tags[:2])
+        self.assertEqual(technology.stable_runtime("runtime:bwrap", {"tag_name": "v1.0.1"}), "1.0.1")
+        self.assertEqual(technology.stable_runtime("runtime:npm", {"version": "11.0.0"}), "11.0.0")
 
     def test_lock_drift(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict("os.environ", {"DARK_TOOLS": tmp}):

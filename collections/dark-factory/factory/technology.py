@@ -14,6 +14,25 @@ from pathlib import Path
 from . import harness
 from .core import fields, latest, load, now, require, write
 
+RUNTIME_SOURCES = {
+    "runtime:git": "https://api.github.com/repos/git/git/tags",
+    "runtime:python": "https://api.github.com/repos/python/cpython/tags",
+    "runtime:bwrap": "https://api.github.com/repos/containers/bubblewrap/releases/latest",
+    "runtime:node": "https://nodejs.org/dist/index.json",
+    "runtime:npm": "https://registry.npmjs.org/npm/latest",
+}
+
+
+def stable_runtime(key, data):
+    if key in {"runtime:python", "runtime:git", "runtime:node"}:
+        field = "version" if key == "runtime:node" else "name"
+        candidates = [row[field] for row in data]
+    else:
+        candidates = [data["tag_name" if key == "runtime:bwrap" else "version"]]
+    versions = [v.removeprefix("v") for v in candidates if re.fullmatch(r"v?\d+\.\d+\.\d+", v)]
+    require(versions, "No stable upstream version found")
+    return max(versions, key=lambda version: tuple(map(int, version.split("."))))
+
 
 def stamp(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
@@ -81,7 +100,9 @@ def inventory(home, profiles, *, runtimes=True):
                 result = subprocess.run(
                     [path, "--version"], capture_output=True, timeout=4, text=True, check=True
                 )
-                version = result.stdout.strip().splitlines()[0] if result.stdout.strip() else None
+                match = re.search(r"\d+\.\d+\.\d+\S*", result.stdout)
+                if match:
+                    version = match.group()
             except (OSError, subprocess.SubprocessError):
                 pass
         add(
@@ -143,15 +164,20 @@ def lookup(key):
         re.fullmatch(r"@?[A-Za-z0-9][\w.-]*(?:/[A-Za-z0-9][\w.-]*)?", pkg),
         "Invalid public registry name",
     )
-    url = {
-        "pypi": f"https://pypi.org/pypi/{pkg}/json",
-        "npm": f"https://registry.npmjs.org/{pkg}/latest",
-        "github": f"https://api.github.com/repos/{pkg}/releases/latest",
-    }[family]
+    url = (
+        RUNTIME_SOURCES.get(key)
+        or {
+            "pypi": f"https://pypi.org/pypi/{pkg}/json",
+            "npm": f"https://registry.npmjs.org/{pkg}/latest",
+            "github": f"https://api.github.com/repos/{pkg}/releases/latest",
+        }[family]
+    )
     with urllib.request.urlopen(url, timeout=8) as response:
         data = json.loads(response.read(12_000_000))
     version = (
-        data["info"]["version"]
+        stable_runtime(key, data)
+        if key in RUNTIME_SOURCES
+        else data["info"]["version"]
         if family == "pypi"
         else data["version" if family == "npm" else "tag_name"]
     )
@@ -177,6 +203,7 @@ def freshness(home, profiles, offline=False, force=False):
         for line in harness.asset("requirements.lock").decode().splitlines()
         if "==" in line
     }
+    public.update(RUNTIME_SOURCES)
     public.update("npm:" + pkg for pkg in json.loads(harness.asset("package.json"))["dependencies"])
     public.update(
         s["registry"] + ":" + s["package"] for s in (harness.adapter(home) or {}).get("releases", [])
