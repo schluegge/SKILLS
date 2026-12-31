@@ -64,6 +64,12 @@ def parser():
     a = action("preflight", "probe local tools and public examples")
     a.add_argument("--install", action="store_true")
     a.add_argument("--offline", action="store_true")
+    action("experiment", "run blind paired trials and propose proven improvements", True).add_argument(
+        "file"
+    )
+    action("improve", "record friction and list pending proposals", True).add_argument(
+        "reason", nargs="?"
+    )
     a = action("queue", "verify one to three integration commits", True)
     a.add_argument("commits", nargs="+")
     a.add_argument("--land", action="store_true")
@@ -212,6 +218,7 @@ def dispatch(home, state, args):
         out["guidance_drift"] = memory.drift(home, rev)
         if out["guidance_drift"]:
             out["next"] = "reconcile-guidance"
+        out["pending_improvements"] = [e["skill"] for e in rev["events"] if "patch" in e]
         out["project"] = str(home / "project")
         readiness = home / "readiness.json"
         out["environment"] = load(readiness)["state"] if readiness.exists() else "unchecked"
@@ -229,6 +236,12 @@ def dispatch(home, state, args):
         return harness.preflight(home, state["profiles"], args.offline)
     if cmd in {"change", "restore", "explore"}:
         return core.pivot(home, state, args)
+    if cmd in ("experiment", "improve"):
+        from . import learning
+
+        if cmd == "experiment":
+            return learning.experiment(home, rev, load(args.file))
+        return learning.improve(rev, args.reason)
     if cmd == "sync-guidance":
         out = memory.sync(home, rev, backup=True)
         if out["updated"]:
