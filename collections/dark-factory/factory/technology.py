@@ -131,24 +131,27 @@ def package_digest(base, profiles):
         roots.append(base / "node/node_modules")
     entries = {}
 
-    def failed(error):
-        raise error
+    def visit(directory):
+        with os.scandir(directory) as children:
+            for child in children:
+                path = Path(child.path)
+                if child.is_dir(follow_symlinks=False):
+                    visit(path)
+                    continue
+                # Python launchers and npm bins use file links. Never follow directory links.
+                require(child.is_file(), f"Unsupported package entry: {path.name}")
+                link = os.readlink(path) if child.is_symlink() else None
+                with path.open("rb") as stream:
+                    entries[str(path.relative_to(base))] = [
+                        link,
+                        os.fstat(stream.fileno()).st_mode,
+                        hashlib.file_digest(stream, "sha256").hexdigest(),
+                    ]
 
     for root in roots:
-        if not root.is_dir():
-            continue
-        for directory, subdirs, files in os.walk(root, onerror=failed):
-            for name in [*subdirs, *files]:
-                path = Path(directory) / name
-                key = str(path.relative_to(base))
-                if path.is_symlink():
-                    entries[key] = ["link", os.readlink(path)]
-                elif path.is_file():
-                    with path.open("rb") as stream:
-                        entries[key] = [
-                            path.stat().st_mode,
-                            hashlib.file_digest(stream, "sha256").hexdigest(),
-                        ]
+        require(not root.is_symlink(), "Unsupported package directory link")
+        if root.is_dir():
+            visit(root)
     return stamp(entries)
 
 

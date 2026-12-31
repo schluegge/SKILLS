@@ -155,6 +155,21 @@ class Versions(unittest.TestCase):
                 module.write_text("edited")
                 self.assertNotEqual(before, technology.fingerprint(home, ["python", "node"]))
 
+    def test_linked_package_code(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            modules = base / "node/node_modules"
+            modules.mkdir(parents=True)
+            external = base / "external.js"
+            external.write_text("before")
+            (modules / "entry.js").symlink_to(external)
+            before = technology.package_digest(base, ["node"])
+            external.write_text("edited")
+            self.assertNotEqual(before, technology.package_digest(base, ["node"]))
+            (modules / "cycle").symlink_to(modules)
+            with self.assertRaisesRegex(ValueError, "Unsupported package"):
+                technology.package_digest(base, ["node"])
+
     def test_expired_reviews_and_evidence(self):
         timestamp = "2026-01-08T00:00:00+00:00"
         fresh = {
