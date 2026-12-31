@@ -6,7 +6,7 @@ Choose a collection by the job you want done. An agent can read [the catalogue](
 
 Investigate a product idea, recover an existing project, find reusable solutions, build and verify changes, or reconsider a decision.
 
-**v1.0.0** · [79 skills](collections/dark-factory/skills) · [Start with run-factory](collections/dark-factory/skills/run-factory/SKILL.md)
+**v1.0.0** · [81 skills](collections/dark-factory/skills) · [Start with run-factory](collections/dark-factory/skills/run-factory/SKILL.md)
 
 **Requirements**  Linux, Python 3.11+, Git, Bubblewrap for local delivery, Node and npm for the optional Node profile
 

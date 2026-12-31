@@ -73,7 +73,8 @@
     "build-gap",
     "diagnose-failure",
     "manage-divergence",
-    "eliminate-complexity"
+    "eliminate-complexity",
+    "compete-implementations"
   ],
   "assurance": [
     "pre-mortem",
@@ -84,7 +85,8 @@
     "verify-independently",
     "benchmark-alternatives",
     "map-user-behavior",
-    "test-the-tests"
+    "test-the-tests",
+    "review-blind"
   ],
   "operations": [
     "release-or-revert",

@@ -1,6 +1,6 @@
 # Dark Factory
 
-79 agent skills in seven independent bundles. Start with a problem, recover ideas from an old repository, scout alternatives, change direction, or deliver a tested local build. The host agent does the reasoning. A Python controller handles operations that must be reproducible.
+81 agent skills in seven independent bundles. Start with a problem, recover ideas from an old repository, scout alternatives, change direction, or deliver a tested local build. The host agent does the reasoning. A Python controller handles operations that must be reproducible.
 
 ## Start with an agent
 

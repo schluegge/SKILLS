@@ -8,7 +8,7 @@ import sys
 import urllib.error
 from pathlib import Path
 
-from . import assurance, core, harness, intelligence, memory, operations, technology, vendor
+from . import assurance, core, harness, intelligence, memory, operations, team, technology, vendor
 from .core import git, head, latest, load, now, require, write
 
 
@@ -64,6 +64,8 @@ def parser():
     a = action("preflight", "probe local tools and public examples")
     a.add_argument("--install", action="store_true")
     a.add_argument("--offline", action="store_true")
+    action("compete", "run isolated candidate builders", True).add_argument("task")
+    action("review", "evaluate anonymous candidate trees", True)
     for verb in ("feature-map", "rules", "mutate"):
         action(verb, "map behavior, classify rules or run disposable mutations", True).add_argument(
             "file"
@@ -245,6 +247,10 @@ def dispatch(home, state, args):
         return assurance.mapped(home, rev, cmd, load(args.file))
     if cmd == "modernize":
         return technology.modernize(home, state, args)
+    if cmd == "compete":
+        return team.compete(home, rev, state["profiles"], args.task)
+    if cmd == "review":
+        return team.review(home, rev, state["profiles"])
     if cmd == "benchmark":
         rev["benchmark"] = technology.benchmark(load(args.file))
         return rev["benchmark"]

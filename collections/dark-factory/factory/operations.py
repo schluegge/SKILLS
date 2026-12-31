@@ -315,6 +315,9 @@ def verify(home, state):
                 require("# tests 0" not in out, "Node did not execute any tests")
         passed = run_checks(home, tree, policy)
         signature = digest(tree)
+        from .team import authorize
+
+        authorize(home, rev, state["profiles"], policy, signature)
     clean(home, rev)
     require(head(home) == original, "Source changed during verification")
     result = {
