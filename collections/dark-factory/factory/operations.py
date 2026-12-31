@@ -10,7 +10,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from . import memory, technology, vendor
+from . import assurance, memory, technology, vendor
 from .core import execute, fields, git, head, latest, load, now, require, summary, write
 from .harness import adapter, asset, preflight, toolpath, tools
 
@@ -239,8 +239,11 @@ def approval(home, rev):
                 and matches[0]["covers"],
                 f"Include a protected check for later changes: {required}",
             )
+    assurance.validate(rev, policy, complete=True)
     return policy, hashlib.sha256(
-        raw + b"\0" + json.dumps(adapter(home), sort_keys=True).encode()
+        raw
+        + b"\0"
+        + json.dumps([adapter(home), rev.get("rules"), rev.get("feature-map")], sort_keys=True).encode()
     ).hexdigest()
 
 

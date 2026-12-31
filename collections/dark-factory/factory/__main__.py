@@ -8,7 +8,7 @@ import sys
 import urllib.error
 from pathlib import Path
 
-from . import core, harness, intelligence, memory, operations, technology, vendor
+from . import assurance, core, harness, intelligence, memory, operations, technology, vendor
 from .core import git, head, latest, load, now, require, write
 
 
@@ -64,6 +64,10 @@ def parser():
     a = action("preflight", "probe local tools and public examples")
     a.add_argument("--install", action="store_true")
     a.add_argument("--offline", action="store_true")
+    for verb in ("feature-map", "rules", "mutate"):
+        action(verb, "map behavior, classify rules or run disposable mutations", True).add_argument(
+            "file"
+        )
     action("inventory", "inspect installed and pinned versions")
     a = action("freshness", "refresh public registry evidence")
     a.add_argument("--offline", action="store_true")
@@ -177,6 +181,8 @@ def dispatch(home, state, args):
         return {**state, "releases": {k: x["proof"] for k, x in state.get("releases", {}).items()}}
     if cmd == "recap":
         return memory.recap(state)
+    if cmd == "mutate":
+        return assurance.mutations(home, rev, load(args.file))
     if cmd == "inventory":
         return technology.inventory(home, state["profiles"])
     if cmd == "freshness":
@@ -235,6 +241,8 @@ def dispatch(home, state, args):
     rev.pop("verified", None)
     if cmd in {"challenge", "reopen"}:
         return memory.reopen(rev, args)
+    if cmd in ("feature-map", "rules"):
+        return assurance.mapped(home, rev, cmd, load(args.file))
     if cmd == "modernize":
         return technology.modernize(home, state, args)
     if cmd == "benchmark":
@@ -326,6 +334,7 @@ def execute(args):
             latest(state).pop("verified", None)
             write(path, state)
         readonly = {
+            "mutate",
             "inventory",
             "freshness",
             "history",
@@ -376,6 +385,8 @@ def main():
         print(json.dumps({"error": str(exc)}), file=sys.stderr)
         return 1
     print(json.dumps(result, ensure_ascii=False, indent=2))
+    if args.cmd == "mutate" and not result["passed"]:
+        return 2
     if args.cmd == "compare" and not result["equivalent"]:
         return 2
     if args.cmd == "preflight" and result["state"] == "blocked":
