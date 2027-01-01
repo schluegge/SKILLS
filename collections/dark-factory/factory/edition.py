@@ -245,10 +245,14 @@ def updates():
         try:
             with urllib.request.urlopen(url, timeout=10) as response:
                 head = json.load(response)[0]["sha"]
+            baseline = spec["revision"]
+            if spec["scope"] and head != baseline:
+                with urllib.request.urlopen(url + "&sha=" + baseline, timeout=10) as response:
+                    baseline = json.load(response)[0]["sha"]
             result[key] = {
-                "baseline": spec["revision"],
+                "baseline": baseline,
                 "observed": head,
-                "action": "compare" if head != spec["revision"] else "current",
+                "action": "compare" if head != baseline else "current",
             }
         except (OSError, ValueError, KeyError, IndexError):
             result[key] = {"action": "unavailable"}

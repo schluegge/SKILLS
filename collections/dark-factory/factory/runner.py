@@ -57,7 +57,8 @@ def amend(home, rev, data, args):
             return
         deps = spec.get("after", [])
         require(
-            isinstance(deps, list) and all(d in jobs for d in deps), "Dependencies must already exist"
+            isinstance(deps, list) and all(d in jobs and jobs[d]["scope"] == identity for d in deps),
+            "Dependencies must exist under the same grant and base",
         )
         jobs[key] = dict(spec=spec, scope=identity, status="queued", attempts=0)
     elif action in ("pause", "resume"):

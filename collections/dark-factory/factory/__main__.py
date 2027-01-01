@@ -112,6 +112,9 @@ def parser():
     a.add_argument("--locks", type=Path)
     action("run", "summarize the current outcome and next step")
     action("history", "show revision history")
+    for verb in ("reflect", "triage"):
+        action(verb, "record one scoped observation", True).add_argument("file", type=Path)
+    action("recall", "recover scoped observations", True)
     action("recap", "recover commitments, uncertainties and the reasons for recent changes")
     action("frame", "distinguish the desired outcome from proposed means", True, True).add_argument(
         "file"
@@ -213,6 +216,12 @@ def dispatch(home, state, args):
         return operations.health(home, state)
     if cmd == "history":
         return {**state, "releases": {k: x["proof"] for k, x in state.get("releases", {}).items()}}
+    from . import insights
+
+    if cmd in ("reflect", "triage"):
+        return insights.ingest(home, rev, cmd, load(args.file))
+    if cmd == "recall":
+        return insights.recall(home, rev)
     if cmd == "recap":
         return memory.recap(state)
     if cmd == "mutate":
@@ -248,6 +257,7 @@ def dispatch(home, state, args):
             elif "verdict" not in evidence:
                 out["next"] = "review-blind"
         out["recap"] = memory.recap(state)
+        out["observations"] = {k: len(v) for k, v in insights.recall(home, rev).items()}
         out["guidance_drift"] = memory.drift(home, rev)
         if out["guidance_drift"]:
             out["next"] = "reconcile-guidance"
@@ -423,6 +433,7 @@ def execute(args):
             "inventory",
             "freshness",
             "history",
+            "recall",
             "recap",
             "run",
             "explore",

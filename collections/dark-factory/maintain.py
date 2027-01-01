@@ -7,7 +7,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from factory import harness, technology
+from factory import edition, harness, technology
 
 ROOT = Path(__file__).resolve().parent
 TOOLS = ROOT / ".tools"
@@ -42,6 +42,8 @@ def main(action):
                     ],
                 }
                 report = ["### Dark Factory tool review"]
+                for key, source in edition.updates().items():
+                    report.append(f"- {key} — {source['action']} {source.get('observed', '')[:12]}")
                 report.extend(
                     f"- {label} ({len(keys)}) — {', '.join(keys) or 'none'}"
                     for label, keys in groups.items()

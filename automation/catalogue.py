@@ -21,7 +21,15 @@ def slug(value):
 
 
 def version(value):
-    return re.fullmatch(r"(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)", value)
+    return re.fullmatch(
+        r"(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-(?:alpha|beta|rc)\.[1-9]\d*)?", value
+    )
+
+
+def release_order(value):
+    base, _, suffix = value.partition("-")
+    stage, _, number = suffix.partition(".")
+    return (*map(int, base.split(".")), ("alpha", "beta", "rc", "").index(stage), int(number or 0))
 
 
 def nonempty(values):
@@ -125,7 +133,7 @@ def generate(root, write=False):
             and all(version(v) and lines and nonempty(lines) for v, lines in changes.items()),
             f"Invalid version or changes for {key}",
         )
-        versions = sorted(changes, key=lambda v: tuple(map(int, v.split("."))), reverse=True)
+        versions = sorted(changes, key=release_order, reverse=True)
         ensure(release == versions[0], f"Stale version for {key}")
         names = skills(folder, entry)
         for doc in ["README.md", "AGENTS.md", "GUIDE.md"]:
