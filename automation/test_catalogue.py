@@ -1,11 +1,13 @@
 import json
+import os
 import shutil
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from catalogue import cases, generate, score
-from manage import ROOT, privacy
+from manage import ROOT, collection, privacy
 
 
 class TestCatalogue(unittest.TestCase):
@@ -108,3 +110,21 @@ class TestCatalogue(unittest.TestCase):
         path.write_text(json.dumps(self.data))
         with self.assertRaisesRegex(ValueError, "Stale version"):
             generate(self.root, True)
+
+    def test_collection_check_drops_parent_repository_context(self):
+
+        with (
+            patch.dict(
+                os.environ,
+                {
+                    "GIT_DIR": str(ROOT / ".git"),
+                    "GIT_INDEX_FILE": "outer",
+                    "GIT_WORK_TREE": str(ROOT),
+                },
+            ),
+            patch("manage.run") as child,
+        ):
+            collection({"id": "dark-factory"}, "check")
+            env = child.call_args.kwargs.get("env", os.environ)
+            for key in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
+                self.assertNotIn(key, env.keys() & {key})

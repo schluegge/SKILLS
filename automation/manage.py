@@ -233,7 +233,11 @@ def collection(row, action, *args):
     folder = ROOT / "collections" / row["id"]
     script = folder / "maintain.py"
     if script.exists():
-        run(sys.executable, script, action, *args, cwd=folder)
+        # A pre-push hook exports the outer Git directory. Nested fixture repositories
+        # must discover their own worktree, index, configuration and object store.
+        local = set(git("rev-parse", "--local-env-vars").splitlines())
+        env = {key: value for key, value in os.environ.items() if key not in local}
+        run(sys.executable, script, action, *args, cwd=folder, env=env)
     elif action == "package":
         run(
             "git",
