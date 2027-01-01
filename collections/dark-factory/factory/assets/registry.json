@@ -1,0 +1,274 @@
+{
+  "schema": 1,
+  "hosts": [
+    "codex",
+    "cursor",
+    "claude"
+  ],
+  "sources": {
+    "pstack": {
+      "repo": "cursor/plugins",
+      "revision": "aa9d1dfe c8a1e0a2 4e6cd71f b4f85d8c e66e75cb",
+      "scope": "pstack/",
+      "include": [
+        "skills",
+        "agents",
+        "docs/harness",
+        "automations/benny"
+      ],
+      "license": "MIT",
+      "digest": "010d6a3c 8ee53349 1ba4b9ab 2c1fc9a2 cd20f5fd 690ff088 1d5b24f6 d7af420b"
+    },
+    "team-kit": {
+      "repo": "cursor/plugins",
+      "revision": "aa9d1dfe c8a1e0a2 4e6cd71f b4f85d8c e66e75cb",
+      "scope": "cursor-team-kit/",
+      "include": [
+        "skills/control-ui",
+        "skills/control-cli",
+        "skills/deslop"
+      ],
+      "license": "MIT",
+      "digest": "0e6d64a8 b290fca3 6f8a3069 62d5ed7a d31ed421 8901b7b9 b9f1e437 2a2d18a6"
+    },
+    "superpowers": {
+      "repo": "obra/superpowers",
+      "revision": "522986da be61efd8 bee711a6 ffe30df6 79cf6195",
+      "scope": "",
+      "include": [
+        "skills",
+        "agents"
+      ],
+      "license": "MIT",
+      "digest": "e3792431 f292ed74 dcffbc22 ff92a2da ec1cdb1a af41a10d 9e664176 8517a2e1"
+    },
+    "how": {
+      "repo": "poteto/how",
+      "revision": "b1ef4296 9ea7a2bb 50aa26c2 48027482 8a0385e7",
+      "scope": "",
+      "include": [
+        "skills/how"
+      ],
+      "license": "MIT",
+      "digest": "3a7e57bc a5710a33 9da04b2e ecd9010a 40b57af1 54938338 32806d2c 882b512a"
+    },
+    "brain": {
+      "repo": "poteto/brainmaxxing",
+      "revision": "ec4d8e43 dee639d6 f5d94aed 3ca16af7 b298ecfc",
+      "scope": "",
+      "include": [
+        ".agents/skills"
+      ],
+      "license": "MIT",
+      "digest": "ae036140 055a6d55 c6fc9352 bbd4d6f1 e0d7c574 67f12a7d 3c8d8d10 9d865df4"
+    }
+  },
+  "capabilities": {
+    "intent": {
+      "providers": [
+        "pstack/skills/reframe",
+        "superpowers/skills/brainstorming"
+      ],
+      "fallback": "interpret-request",
+      "check": "Disambiguate the request without asking for an implementation choice",
+      "permissions": "read-only"
+    },
+    "scout": {
+      "providers": [
+        "pstack/skills/principle-exhaust-the-design-space"
+      ],
+      "fallback": "scout-solutions",
+      "check": "Compare reuse and recurring automation against a withheld change",
+      "permissions": "read-only"
+    },
+    "explain": {
+      "providers": [
+        "how/skills/how",
+        "pstack/skills/how"
+      ],
+      "fallback": "explain-existing-system",
+      "check": "Trace a real input through stored effects without executing legacy code",
+      "permissions": "read-only"
+    },
+    "why": {
+      "providers": [
+        "pstack/skills/why"
+      ],
+      "fallback": "scout-history",
+      "check": "Cite the history behind a constraint",
+      "permissions": "read-only"
+    },
+    "design": {
+      "providers": [
+        "pstack/skills/architect"
+      ],
+      "fallback": "design-architecture",
+      "check": "Prove a downstream assumption on a fixture",
+      "permissions": "read-only"
+    },
+    "impact": {
+      "providers": [
+        "pstack/skills/blast-radius"
+      ],
+      "fallback": "assess-impact",
+      "check": "Find one affected consumer outside the diff",
+      "permissions": "read-only"
+    },
+    "plan": {
+      "providers": [
+        "superpowers/skills/writing-plans"
+      ],
+      "fallback": "plan-execution",
+      "check": "Every increment has a failing case and a recovery point",
+      "permissions": "read-only"
+    },
+    "debug": {
+      "providers": [
+        "superpowers/skills/systematic-debugging"
+      ],
+      "fallback": "diagnose-failure",
+      "check": "Isolate the first incorrect state and regression",
+      "permissions": "read-only"
+    },
+    "build": {
+      "providers": [
+        "superpowers/skills/test-driven-development"
+      ],
+      "fallback": "build-gap",
+      "check": "Demonstrate failure before repair and run regression tests",
+      "permissions": "isolated-write"
+    },
+    "competition": {
+      "providers": [
+        "pstack/skills/arena"
+      ],
+      "fallback": "compete-implementations",
+      "check": "Recheck a synthesis as a new candidate",
+      "permissions": "isolated-write"
+    },
+    "review": {
+      "providers": [
+        "pstack/skills/interrogate",
+        "superpowers/skills/requesting-code-review"
+      ],
+      "fallback": "review-blind",
+      "check": "Reproduce reported failures and keep hidden checks private",
+      "permissions": "read-only"
+    },
+    "profile": {
+      "providers": [
+        "pstack/skills/benchmark-checklist"
+      ],
+      "fallback": "benchmark-alternatives",
+      "check": "Explain variance on the same workload",
+      "permissions": "read-only"
+    },
+    "verify": {
+      "providers": [
+        "pstack/skills/create-verification-skill"
+      ],
+      "fallback": "map-user-behavior",
+      "check": "Generate and exercise a journey from a clean state",
+      "permissions": "read-only"
+    },
+    "refresh": {
+      "providers": [
+        "pstack/skills/maintain-verification-skill"
+      ],
+      "fallback": "detect-drift",
+      "check": "Catch a stale feature after a plug-in update",
+      "permissions": "read-only"
+    },
+    "formal": {
+      "providers": [
+        "pstack/skills/create-formal-verification-skill"
+      ],
+      "fallback": "verify-independently",
+      "check": "Check an invariant and expose a counterexample",
+      "permissions": "read-only"
+    },
+    "formal-refresh": {
+      "providers": [
+        "pstack/skills/maintain-formal-verification-skill"
+      ],
+      "fallback": "detect-drift",
+      "check": "Invalidate a proof on a changed assumption",
+      "permissions": "read-only"
+    },
+    "reflect": {
+      "providers": [
+        "brain/.agents/skills/reflect",
+        "pstack/skills/reflect"
+      ],
+      "fallback": "capture-friction",
+      "check": "Deidentify a project lesson",
+      "permissions": "read-only"
+    },
+    "mine": {
+      "providers": [
+        "brain/.agents/skills/ruminate",
+        "pstack/skills/correct"
+      ],
+      "fallback": "capture-friction",
+      "check": "Mine only authorized project examples",
+      "permissions": "read-only"
+    },
+    "prune": {
+      "providers": [
+        "pstack/skills/no-prose",
+        "brain/.agents/skills/meditate"
+      ],
+      "fallback": "evaluate-skills",
+      "check": "Replay deletion on unseen cases",
+      "permissions": "read-only"
+    },
+    "ui": {
+      "providers": [
+        "team-kit/skills/control-ui"
+      ],
+      "fallback": "test-change-parity",
+      "check": "Detect a keyboard-only regression",
+      "permissions": "read-only"
+    },
+    "terminal": {
+      "providers": [
+        "team-kit/skills/control-cli"
+      ],
+      "fallback": "verify-equivalence",
+      "check": "Observe the exit status and durable outcome",
+      "permissions": "read-only"
+    },
+    "triage": {
+      "providers": [
+        "pstack/automations/benny/skills/triage-issue-reports"
+      ],
+      "fallback": "diagnose-failure",
+      "check": "Deduplicate a report without creating a ticket",
+      "permissions": "read-only"
+    },
+    "repair": {
+      "providers": [
+        "pstack/automations/benny/skills/reproduce-and-fix-issues"
+      ],
+      "fallback": "diagnose-failure",
+      "check": "Prove a reported regression before a draft fix",
+      "permissions": "isolated-write"
+    },
+    "missing": {
+      "providers": [
+        "pstack/skills/figure-it-out"
+      ],
+      "fallback": "improve-factory",
+      "check": "Evaluate a new workflow against a holdout",
+      "permissions": "read-only"
+    },
+    "handoff": {
+      "providers": [
+        "superpowers/skills/verification-before-completion"
+      ],
+      "fallback": "verify-independently",
+      "check": "Reject proof from a previous revision",
+      "permissions": "read-only"
+    }
+  }
+}

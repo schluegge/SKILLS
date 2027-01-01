@@ -34,6 +34,16 @@ def parser():
             )
         return a
 
+    a = action("setup", "install the single host entry and locked workflows")
+    a.add_argument("root", type=Path)
+    a.add_argument("--host", choices=["codex", "cursor", "claude"], required=True)
+    a.add_argument("--cache", type=Path, default=Path.home() / ".cache/dark-factory")
+    a.add_argument("--offline", action="store_true")
+    action("capabilities", "list workflow providers, checks and fallbacks")
+    action("provider-updates", "compare locked providers with current upstream commits")
+    a = action("route", "resolve one owner for a capability")
+    a.add_argument("installation", type=Path)
+    a.add_argument("capability")
     for cmd in ("init", "change", "explore"):
         a = action(
             cmd,
@@ -336,6 +346,16 @@ def dispatch(home, state, args):
 
 
 def execute(args):
+    from . import edition
+
+    if args.cmd == "setup":
+        return edition.install(args.root, args.host, args.cache, args.offline)
+    if args.cmd == "capabilities":
+        return edition.registry()
+    if args.cmd == "provider-updates":
+        return edition.updates()
+    if args.cmd == "route":
+        return edition.route(args.installation, args.capability)
     home = args.home.resolve()
     if args.cmd == "excavate":
         return intelligence.excavate(args.source)

@@ -35,7 +35,12 @@ class Skills(unittest.TestCase):
             self.assertIn("GUIDE.md", content)
             self.assertIn("## Result", content)
             self.assertGreater(len(content.split()), 75, name)
-            self.assertNotIn("superpowers", content.lower())
+        from factory.edition import registry
+
+        for row in registry()["capabilities"].values():
+            self.assertIn(row["fallback"], names)
+            for provider in row["providers"]:
+                self.assertIn(provider.split("/")[0], registry()["sources"])
 
     def test_portable(self):
         with tempfile.TemporaryDirectory() as d:
