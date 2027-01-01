@@ -46,3 +46,17 @@ def collect(selected="all"):
         }
     )
     return {**docs, "dark.pyz": app}
+
+
+def runner_archive(app):
+    with zipfile.ZipFile(io.BytesIO(app)) as z:
+        sources = {path: z.read(path) for path in z.namelist() if path.startswith("factory/")}
+    sources["__main__.py"] = b"""import argparse,sys
+from factory.__main__ import main
+p=argparse.ArgumentParser(add_help=False)
+p.add_argument('--home')
+args,rest=p.parse_known_args()
+sys.argv[1:]=(['--home',args.home] if args.home else [])+['runner']+rest
+raise SystemExit(main())
+"""
+    return archive(sources)

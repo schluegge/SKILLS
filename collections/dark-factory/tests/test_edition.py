@@ -29,7 +29,9 @@ class Edition(unittest.TestCase):
                 report = edition.install(root, host, base / "cache", True)
                 self.assertEqual(report["status"], "degraded")
                 dest = root / prefix / "skills/dark-factory"
-                self.assertTrue((dest / "SKILL.md").exists())
+                self.assertEqual(
+                    list((root / prefix / "skills").rglob("SKILL.md")), [dest / "SKILL.md"]
+                )
                 self.assertEqual(edition.route(dest, "debug")["owner"], "dark-factory")
                 self.assertEqual(load(dest / "installation.json")["host"], host)
                 self.assertTrue(edition.install(root, host, base / "cache", True)["unchanged"])
@@ -64,6 +66,6 @@ class Edition(unittest.TestCase):
                 edition.install(root, "codex", root / "cache", True)
             dest = root / ".agents/skills/dark-factory"
             self.assertEqual(edition.route(dest, "debug")["owner"], "superpowers")
-            (dest / "providers/superpowers/skills/systematic-debugging/SKILL.md").write_text("changed")
+            Path(edition.route(dest, "debug")["workflow"]).write_text("changed")
             with self.assertRaisesRegex(ValueError, "modified"):
                 edition.route(dest, "debug")

@@ -51,8 +51,15 @@ class Skills(unittest.TestCase):
                 check=True,
                 capture_output=True,
             )
-            self.assertEqual(len(list(base.glob("*.zip"))), 8)
-            for bundle in base.glob("*.zip"):
+            self.assertEqual(len(list(base.glob("dark-factory-*.zip"))), 8)
+            with zipfile.ZipFile(base / "dark-runner.zip") as z:
+                self.assertEqual(z.read("dark-runner.pyz"), (base / "dark-runner.pyz").read_bytes())
+            subprocess.run(
+                [sys.executable, str(base / "dark-runner.pyz"), "--help"],
+                check=True,
+                capture_output=True,
+            )
+            for bundle in base.glob("dark-factory-*.zip"):
                 target = base / bundle.stem
                 with zipfile.ZipFile(bundle) as z:
                     z.extractall(target)

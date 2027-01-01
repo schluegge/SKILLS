@@ -34,6 +34,13 @@ def parser():
             )
         return a
 
+    a = action("runner", "schedule and recover isolated proposals", True)
+    a.add_argument(
+        "action", choices=["enqueue", "status", "tick", "drain", "cancel", "retry", "pause", "resume"]
+    )
+    a.add_argument("file", type=Path, nargs="?")
+    a.add_argument("--key")
+    a.add_argument("--confirmed", action="store_true")
     a = action("setup", "install the single host entry and locked workflows")
     a.add_argument("root", type=Path)
     a.add_argument("--host", choices=["codex", "cursor", "claude"], required=True)
@@ -86,6 +93,10 @@ def parser():
     a.add_argument("commits", nargs="+")
     a.add_argument("--land", action="store_true")
     action("compete", "run isolated candidate builders", True).add_argument("task")
+    action("synthesize", "combine files and request new blind review", True).add_argument(
+        "file", type=Path
+    )
+    action("journeys", "generate and run private behavior checks", True)
     action("review", "evaluate anonymous candidate trees", True)
     for verb in ("feature-map", "rules", "mutate"):
         action(verb, "map behavior, classify rules or run disposable mutations", True).add_argument(
@@ -292,6 +303,12 @@ def dispatch(home, state, args):
         return queue(home, state, args.commits, args.land)
     if cmd == "compete":
         return team.compete(home, rev, state["profiles"], args.task)
+    if cmd == "synthesize":
+        return team.synthesize(home, rev, state["profiles"], load(args.file))
+    if cmd == "journeys":
+        from . import journeys
+
+        return journeys.generate(home, rev)
     if cmd == "review":
         return team.review(home, rev, state["profiles"])
     if cmd == "benchmark":
@@ -357,6 +374,10 @@ def execute(args):
     if args.cmd == "route":
         return edition.route(args.installation, args.capability)
     home = args.home.resolve()
+    if args.cmd == "runner":
+        from . import runner
+
+        return runner.run(home, args)
     if args.cmd == "excavate":
         return intelligence.excavate(args.source)
     if args.cmd == "evaluate":

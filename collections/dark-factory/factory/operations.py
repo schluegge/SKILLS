@@ -207,7 +207,11 @@ def run_checks(home, folder, policy):
             f"Acceptance check failed: {check['name']}",
         )
         passed.append(check["name"])
-    return passed
+    from . import journeys
+
+    bad = journeys.failures(home, folder, policy)
+    require(not bad, f"Failed journeys {bad}")
+    return passed + [c["id"] for c in policy.get("journeys", [])]
 
 
 def approval(home, rev):
@@ -239,6 +243,9 @@ def approval(home, rev):
                 and matches[0]["covers"],
                 f"Include a protected check for later changes: {required}",
             )
+    from . import journeys
+
+    journeys.validate(rev, policy)
     assurance.validate(rev, policy, complete=True)
     return policy, hashlib.sha256(
         raw

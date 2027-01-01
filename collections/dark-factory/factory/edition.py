@@ -18,14 +18,14 @@ HOSTS = {"codex": ".agents", "claude": ".claude", "cursor": ".cursor"}
 ADAPTERS = {
     "codex": "Use Codex skills, native workspaces and permitted agents. Follow host delegation limits.",
     "cursor": "Use Cursor tools and project rules. Cursor automations require separate authorization.",
-    "claude": "Map Cursor roles using providers/pstack/docs/harness/claude-code.md. Honor permission mode.",
+    "claude": "Map Cursor roles using DATA/providers/pstack/docs/harness/claude-code.md. Honor permission mode.",
 }
 ENTRY = """---
 name: dark-factory
 description: Use when starting, investigating, changing, testing or resuming an AI-managed software project.
 ---
 # Dark Factory
-Read library/GUIDE.md and library/skills/run-factory/SKILL.md relative to this file.
+Read DATA/library/GUIDE.md and DATA/library/skills/run-factory/SKILL.md relative to this file.
 Use the private controller outside the product. Recover the goal before asking questions.
 Run python3 dark.pyz route . CAPABILITY from this folder, with --home before route for managed work.
 Use only the selected reference for that step. Keep one owner and one interview.
@@ -125,11 +125,22 @@ def contents(dest):
     return technology.stamp(hashes)
 
 
+def payload(dest, info):
+    digest = info["payload"]
+    require(len(digest) == 64 and bytes.fromhex(digest).hex() == digest, "Invalid data reference")
+    return dest.parent.parent / "dark-factory-data" / digest
+
+
 def inspect(dest):
     require(not dest.is_symlink() and (dest / "installation.json").is_file(), "Unmanaged installation")
     info = load(dest / "installation.json")
     require(
         info["digest"] == contents(dest), "Installation modified. Preserve changes before updating."
+    )
+    path = payload(dest, info)
+    require(
+        not path.parent.is_symlink() and not path.is_symlink() and contents(path) == info["payload"],
+        "Workflow data modified",
     )
     return info
 
@@ -154,15 +165,22 @@ def install(root, host, cache, offline=False):
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
         stage = Path(tmp) / "stage"
         stage.mkdir()
-        library(stage)
-        providers = fetch(stage, cache, offline)
-        (stage / "SKILL.md").write_text(ENTRY + "\n" + ADAPTERS[host] + "\n")
+        data = Path(tmp) / "data"
+        library(data)
+        providers = fetch(data, cache, offline)
+        (data / "dark.pyz").rename(stage / "dark.pyz")
+        digest = contents(data)
+        relative = "../../dark-factory-data/" + digest
+        (stage / "SKILL.md").write_text(
+            (ENTRY + "\n" + ADAPTERS[host] + "\n").replace("DATA", relative)
+        )
         write(stage / "capabilities.json", registry())
         absent = [key for key, v in providers.items() if v["status"] != "installed"]
         info = {
             "host": host,
             "status": "degraded" if absent else "installed",
             "providers": providers,
+            "payload": digest,
             "digest": contents(stage),
             "path": str(target),
         }
@@ -173,6 +191,15 @@ def install(root, host, cache, offline=False):
                 not any(old["providers"].get(k, {}).get("status") == "installed" for k in absent),
                 "Update incomplete. Keeping working installation",
             )
+        directory = payload(target, info)
+        require(
+            not directory.parent.is_symlink() and not directory.is_symlink(), "Unsafe workflow location"
+        )
+        directory.parent.mkdir(exist_ok=True)
+        if directory.exists():
+            require(contents(directory) == digest, "Stored workflows modified")
+        else:
+            data.rename(directory)
         write(stage / "installation.json", info)
         backup = root / HOSTS[host] / "dark-factory-backups"
         if old:
@@ -196,7 +223,7 @@ def route(dest, key):
     options = [("providers/" + v, v.split("/")[0]) for v in row["providers"]]
     options.append(("library/skills/" + row["fallback"], "dark-factory"))
     for rel, owner in options:
-        path = dest / rel / "SKILL.md"
+        path = payload(dest, info) / rel / "SKILL.md"
         if path.is_file():
             return {
                 "owner": owner,
