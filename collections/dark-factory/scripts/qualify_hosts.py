@@ -85,6 +85,13 @@ def main():
             report = install()
             dest = Path(report["path"])
             routes = [edition.route(dest, k) for k in edition.registry()["capabilities"]]
+            documented = json.loads(
+                subprocess.check_output(
+                    [sys.executable, "dark.pyz", "route", ".", "debug"], cwd=dest, timeout=30
+                )
+            )
+            if documented not in routes:
+                raise ValueError("Host entry routing disagrees with the registry")
             if (
                 report["status"] != "installed"
                 or not install().get("unchanged")

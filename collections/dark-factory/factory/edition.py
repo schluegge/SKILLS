@@ -218,6 +218,7 @@ def install(root, host, cache, offline=False):
 
 
 def route(dest, key):
+    dest = dest.absolute()
     info = inspect(dest)
     row = load(dest / "capabilities.json")["capabilities"][key]
     options = [("providers/" + v, v.split("/")[0]) for v in row["providers"]]

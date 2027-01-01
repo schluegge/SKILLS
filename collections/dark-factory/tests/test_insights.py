@@ -45,3 +45,14 @@ class Insights(ControllerCase):
         self.assertEqual(result["reports"][0]["sources"], ["inbox/a", "inbox/b"])
         self.assertEqual(result["reports"][0]["next"], "reproduce")
         self.assertEqual(self.call("run")["observations"]["reports"], 1)
+
+    def test_revocation_removes_history_access(self):
+        self.submit("a", "Private correction")
+        policy = core.load(self.home / "policy.json")
+        policy["imports"]["sources"] = []
+        core.write(self.home / "policy.json", policy)
+        self.assertNotIn("Private correction", str(self.call("history")))
+        policy["imports"]["sources"] = "owner-other"
+        core.write(self.home / "policy.json", policy)
+        self.submit("b", "Unauthorized", bad=True)
+        self.assertEqual(self.call("recall", "--rev", 1)["corrections"], [])

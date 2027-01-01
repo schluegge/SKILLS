@@ -215,7 +215,12 @@ def dispatch(home, state, args):
     if cmd == "health":
         return operations.health(home, state)
     if cmd == "history":
-        return {**state, "releases": {k: x["proof"] for k, x in state.get("releases", {}).items()}}
+        revisions = [{k: v for k, v in r.items() if k != "observations"} for r in state["revisions"]]
+        return {
+            **state,
+            "revisions": revisions,
+            "releases": {k: x["proof"] for k, x in state.get("releases", {}).items()},
+        }
     from . import insights
 
     if cmd in ("reflect", "triage"):

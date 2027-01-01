@@ -1,3 +1,6 @@
+import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -33,6 +36,12 @@ class Edition(unittest.TestCase):
                     list((root / prefix / "skills").rglob("SKILL.md")), [dest / "SKILL.md"]
                 )
                 self.assertEqual(edition.route(dest, "debug")["owner"], "dark-factory")
+                result = json.loads(
+                    subprocess.check_output(
+                        [sys.executable, "dark.pyz", "route", ".", "debug"], cwd=dest
+                    )
+                )
+                self.assertEqual(result["owner"], "dark-factory")
                 self.assertEqual(load(dest / "installation.json")["host"], host)
                 self.assertTrue(edition.install(root, host, base / "cache", True)["unchanged"])
                 (dest / "SKILL.md").write_text("private change")

@@ -182,6 +182,7 @@ def synthesize(home, rev, profiles, selection):
         source = Path(rows[i]["tree"]) / relative
         require(source.is_file(), "Select existing regular files")
         target = tree / relative
+        require(not target.is_dir(), "Cannot replace a directory with a selected file")
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, target)
     rows.append({"tree": str(tree), "digest": check_tree(tree)})

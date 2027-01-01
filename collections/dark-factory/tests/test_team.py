@@ -86,7 +86,11 @@ print(json.dumps(dict(preferred=json.load(sys.stdin)['candidates'][0],reason='fi
             for label in ("a", "b")
         ]
         builders = [
-            agent(label, f"open('{label}','w').write('{label}')") for label in ("book", "alert")
+            agent(
+                label,
+                f"open('{label}','w').write('{label}');import shutil;shutil.rmtree('automation');open('automation','w').write('file')",
+            )
+            for label in ("book", "alert")
         ]
         policy = dict(
             revision=1,
@@ -106,6 +110,8 @@ print(json.dumps(dict(preferred=json.load(sys.stdin)['candidates'][0],reason='fi
         self.assertFalse(team.review(self.home, rev, [])["passed"])
         with self.assertRaises(ValueError):
             team.synthesize(self.home, rev, [], {"../bad": 0, "alert": 1})
+        with self.assertRaises(ValueError):
+            team.synthesize(self.home, rev, [], {"automation": 0, "alert": 1})
         team.synthesize(self.home, rev, [], {"book": 0, "alert": 1})
         self.assertNotIn("verdict", rev["team"])
         self.assertTrue(team.review(self.home, rev, [])["passed"])

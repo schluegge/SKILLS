@@ -89,7 +89,7 @@ class Runner(ControllerCase):
             bridge=[
                 "/usr/bin/python3",
                 "-c",
-                "import json,sys; p=json.load(sys.stdin);print(json.dumps(dict(**p,cents=4)))",
+                "import json,sys; p=json.load(sys.stdin);print(json.dumps(dict(**p,cents=4,output='proposal')))",
             ],
         )
         grant["actions"]["trial"] = action
@@ -103,3 +103,40 @@ class Runner(ControllerCase):
         result = self.step("drain")
         self.assertEqual([j["status"] for j in result["jobs"].values()], ["stale", "done", "queued"])
         self.assertEqual(result["spent_limit"], 5)
+
+    def test_inflight_cancel_holds_capacity(self):
+        self.policy["runner"]["parallel"] = 1
+        core.write(self.home / "policy.json", self.policy)
+        self.add("first")
+        self.add("second")
+        path = self.home / "runner.json"
+        q = core.load(path)
+        q["jobs"]["first"].update(status="running", lease=time.time() + 180, ticket="fake")
+        core.write(path, q)
+        self.step("cancel", "--key", "first")
+        self.assertEqual(self.step("tick")["jobs"]["second"]["status"], "queued")
+        from factory import runner
+
+        runner.worker(self.home, 1, ("first", "fake", ["false"], self.base, None))
+        r = self.step("tick")
+        self.assertEqual(r["jobs"]["first"]["status"], "cancelled")
+        self.assertEqual(r["jobs"]["second"]["status"], "done")
+
+    def test_incomplete_receipt_holds_dependents(self):
+        grant = self.policy["runner"]
+        grant["budget_cents"] = 5
+        grant["actions"]["trial"] = dict(
+            max_cents=2,
+            allow_external=True,
+            bridge=[
+                "/usr/bin/python3",
+                "-c",
+                "import json,sys; p=json.load(sys.stdin);print(json.dumps(dict(**p,cents=1)))",
+            ],
+        )
+        core.write(self.home / "policy.json", self.policy)
+        self.add("first")
+        self.add("second", ["first"])
+        r = self.step("drain")
+        self.assertEqual(r["jobs"]["first"]["status"], "uncertain")
+        self.assertEqual(r["jobs"]["second"]["status"], "queued")

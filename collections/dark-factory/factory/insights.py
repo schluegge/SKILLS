@@ -18,7 +18,8 @@ def ingest(home, rev, kind, data):
     require(
         policy["revision"] == rev["revision"] == data["revision"]
         and grant.get("project") == data["project"]
-        and data["source"] in grant.get("sources", []),
+        and isinstance(grant.get("sources"), list)
+        and data["source"] in grant["sources"],
         "Unauthorized or stale source",
     )
     text = data["text"]
@@ -55,7 +56,10 @@ def ingest(home, rev, kind, data):
 
 
 def recall(home, rev):
-    grant = load(home / "policy.json").get("imports", {})
+    policy = load(home / "policy.json")
+    grant = policy.get("imports", {})
+    if policy.get("revision") != rev["revision"] or not isinstance(grant.get("sources"), list):
+        grant = {}
     groups = {}
     retired = []
     for event, item in rev.get("observations", {}).items():

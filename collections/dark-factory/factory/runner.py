@@ -67,7 +67,7 @@ def amend(home, rev, data, args):
         row = jobs[name(args.key)]
         if action == "cancel":
             require(row["status"] in ("queued", "running"), "Nothing to cancel")
-            row["status"] = "cancelled"
+            row["status"] = "cancelling" if row["status"] == "running" else "cancelled"
         else:
             require(
                 row["status"] in ("failed", "uncertain") and row["attempts"] < 3,
@@ -77,6 +77,7 @@ def amend(home, rev, data, args):
                 row["status"] != "uncertain" or args.confirmed,
                 "Reconcile uncertain effects before retry",
             )
+            row.pop("receipt", None)
             row["status"] = "queued"
 
 
@@ -85,7 +86,7 @@ def claim(home, rev, data):
         return []
     grant, identity = scope(home, rev)
     jobs = data["jobs"]
-    free = grant["parallel"] - sum(j["status"] == "running" for j in jobs.values())
+    free = grant["parallel"] - sum(j["status"] in ("running", "cancelling") for j in jobs.values())
     batch = []
     for key, row in jobs.items():
         spec = row["spec"]
@@ -134,6 +135,10 @@ def worker(home, revision, job):
         with core.locked(home):
             rev, data = queue(home, revision)
             row = data["jobs"][key]
+            if row["status"] == "cancelling" and row["ticket"] == ticket:
+                row["status"] = "cancelled"
+                write(home / "runner.json", data)
+                return
             if row["status"] != "running" or row["ticket"] != ticket:
                 return
             require(
@@ -159,6 +164,7 @@ def worker(home, revision, job):
                 require(
                     answer["event"] == key
                     and answer["revision"] == revision
+                    and answer.get("output") not in (None, "", [], {})
                     and type(answer["cents"]) is int
                     and 0 <= answer["cents"] <= command["max_cents"],
                     "Invalid broker receipt",
@@ -175,8 +181,7 @@ def worker(home, revision, job):
                 stdout=out,
                 stderr=err,
             )
-        write(home / ("receipt-" + ticket + ".json"), result)
-        result = {"status": result["status"], "receipt": "receipt-" + ticket + ".json"}
+
     except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError):
         pass
     with core.locked(home):
@@ -184,12 +189,20 @@ def worker(home, revision, job):
             return
         rev, data = queue(home, revision)
         row = data["jobs"][key]
+        if row["ticket"] == ticket and row["status"] == "cancelling":
+            row["status"] = "cancelled"
+            write(home / "runner.json", data)
+            return
         if row["ticket"] != ticket or row["status"] != "running":
             return
         try:
             require(scope(home, rev)[1] == row["scope"], "Changed authority")
         except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError):
             result = {"status": "stale"}
+        if "tree" in result or "receipt" in result:
+            filename = "receipt-" + ticket + ".json"
+            write(home / filename, result)
+            result = {"status": result["status"], "receipt": filename}
         row.update(result)
         write(home / "runner.json", data)
 
@@ -199,7 +212,7 @@ def run(home, args):
         with core.locked(home):
             rev, data = queue(home, args.rev)
             for row in data["jobs"].values():
-                if row["status"] == "running" and row["lease"] < time.time():
+                if row["status"] in ("running", "cancelling") and row["lease"] < time.time():
                     row["status"] = "uncertain"
             amend(home, rev, data, args)
             batch = claim(home, rev, data) if args.action in ("tick", "drain") else []
