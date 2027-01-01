@@ -34,6 +34,23 @@ def parser():
             )
         return a
 
+    a = action("runner", "schedule and recover isolated proposals", True)
+    a.add_argument(
+        "action", choices=["enqueue", "status", "tick", "drain", "cancel", "retry", "pause", "resume"]
+    )
+    a.add_argument("file", type=Path, nargs="?")
+    a.add_argument("--key")
+    a.add_argument("--confirmed", action="store_true")
+    a = action("setup", "install the single host entry and locked workflows")
+    a.add_argument("root", type=Path)
+    a.add_argument("--host", choices=["codex", "cursor", "claude"], required=True)
+    a.add_argument("--cache", type=Path, default=Path.home() / ".cache/dark-factory")
+    a.add_argument("--offline", action="store_true")
+    action("capabilities", "list workflow providers, checks and fallbacks")
+    action("provider-updates", "compare locked providers with current upstream commits")
+    a = action("route", "resolve one owner for a capability")
+    a.add_argument("installation", type=Path)
+    a.add_argument("capability")
     for cmd in ("init", "change", "explore"):
         a = action(
             cmd,
@@ -76,6 +93,10 @@ def parser():
     a.add_argument("commits", nargs="+")
     a.add_argument("--land", action="store_true")
     action("compete", "run isolated candidate builders", True).add_argument("task")
+    action("synthesize", "combine files and request new blind review", True).add_argument(
+        "file", type=Path
+    )
+    action("journeys", "generate and run private behavior checks", True)
     action("review", "evaluate anonymous candidate trees", True)
     for verb in ("feature-map", "rules", "mutate"):
         action(verb, "map behavior, classify rules or run disposable mutations", True).add_argument(
@@ -91,6 +112,9 @@ def parser():
     a.add_argument("--locks", type=Path)
     action("run", "summarize the current outcome and next step")
     action("history", "show revision history")
+    for verb in ("reflect", "triage"):
+        action(verb, "record one scoped observation", True).add_argument("file", type=Path)
+    action("recall", "recover scoped observations", True)
     action("recap", "recover commitments, uncertainties and the reasons for recent changes")
     action("frame", "distinguish the desired outcome from proposed means", True, True).add_argument(
         "file"
@@ -191,7 +215,18 @@ def dispatch(home, state, args):
     if cmd == "health":
         return operations.health(home, state)
     if cmd == "history":
-        return {**state, "releases": {k: x["proof"] for k, x in state.get("releases", {}).items()}}
+        revisions = [{k: v for k, v in r.items() if k != "observations"} for r in state["revisions"]]
+        return {
+            **state,
+            "revisions": revisions,
+            "releases": {k: x["proof"] for k, x in state.get("releases", {}).items()},
+        }
+    from . import insights
+
+    if cmd in ("reflect", "triage"):
+        return insights.ingest(home, rev, cmd, load(args.file))
+    if cmd == "recall":
+        return insights.recall(home, rev)
     if cmd == "recap":
         return memory.recap(state)
     if cmd == "mutate":
@@ -227,6 +262,7 @@ def dispatch(home, state, args):
             elif "verdict" not in evidence:
                 out["next"] = "review-blind"
         out["recap"] = memory.recap(state)
+        out["observations"] = {k: len(v) for k, v in insights.recall(home, rev).items()}
         out["guidance_drift"] = memory.drift(home, rev)
         if out["guidance_drift"]:
             out["next"] = "reconcile-guidance"
@@ -282,6 +318,12 @@ def dispatch(home, state, args):
         return queue(home, state, args.commits, args.land)
     if cmd == "compete":
         return team.compete(home, rev, state["profiles"], args.task)
+    if cmd == "synthesize":
+        return team.synthesize(home, rev, state["profiles"], load(args.file))
+    if cmd == "journeys":
+        from . import journeys
+
+        return journeys.generate(home, rev)
     if cmd == "review":
         return team.review(home, rev, state["profiles"])
     if cmd == "benchmark":
@@ -336,7 +378,21 @@ def dispatch(home, state, args):
 
 
 def execute(args):
+    from . import edition
+
+    if args.cmd == "setup":
+        return edition.install(args.root, args.host, args.cache, args.offline)
+    if args.cmd == "capabilities":
+        return edition.registry()
+    if args.cmd == "provider-updates":
+        return edition.updates()
+    if args.cmd == "route":
+        return edition.route(args.installation, args.capability)
     home = args.home.resolve()
+    if args.cmd == "runner":
+        from . import runner
+
+        return runner.run(home, args)
     if args.cmd == "excavate":
         return intelligence.excavate(args.source)
     if args.cmd == "evaluate":
@@ -382,6 +438,7 @@ def execute(args):
             "inventory",
             "freshness",
             "history",
+            "recall",
             "recap",
             "run",
             "explore",

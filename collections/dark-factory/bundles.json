@@ -18,7 +18,8 @@
     "evaluate-tooling",
     "check-technology-freshness",
     "modernize-environment",
-    "compile-rules"
+    "compile-rules",
+    "qualify-provider"
   ],
   "discovery": [
     "interpret-request",
@@ -74,7 +75,8 @@
     "diagnose-failure",
     "manage-divergence",
     "eliminate-complexity",
-    "compete-implementations"
+    "compete-implementations",
+    "synthesize-candidates"
   ],
   "assurance": [
     "pre-mortem",
@@ -86,7 +88,8 @@
     "benchmark-alternatives",
     "map-user-behavior",
     "test-the-tests",
-    "review-blind"
+    "review-blind",
+    "generate-verifier"
   ],
   "operations": [
     "release-or-revert",
@@ -97,6 +100,9 @@
     "evaluate-migration",
     "manage-merge-queue",
     "capture-friction",
-    "improve-factory"
+    "improve-factory",
+    "operate-runner",
+    "audit-memory",
+    "triage-feedback"
   ]
 }

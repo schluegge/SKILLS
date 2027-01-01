@@ -1,11 +1,13 @@
 import json
+import os
 import shutil
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from catalogue import cases, generate, score
-from manage import ROOT, privacy
+from manage import ROOT, collection, privacy
 
 
 class TestCatalogue(unittest.TestCase):
@@ -96,3 +98,33 @@ class TestCatalogue(unittest.TestCase):
         privacy("123+user@users.noreply.github.com", "author")
         with self.assertRaisesRegex(ValueError, "email"):
             privacy("owner" + "@" + "mail.invalid", "author")
+
+    def test_preview_version(self):
+        item = self.data["collections"][0]
+        item["version"] = "3.0.0-alpha.10"
+        item["changes"].update({"3.0.0-alpha.2": ["Trial"], "3.0.0-alpha.10": ["Preview"]})
+        path = self.root / "catalogue.json"
+        path.write_text(json.dumps(self.data))
+        generate(self.root, True)
+        item["changes"]["3.0.0"] = ["Stable"]
+        path.write_text(json.dumps(self.data))
+        with self.assertRaisesRegex(ValueError, "Stale version"):
+            generate(self.root, True)
+
+    def test_collection_check_drops_parent_repository_context(self):
+
+        with (
+            patch.dict(
+                os.environ,
+                {
+                    "GIT_DIR": str(ROOT / ".git"),
+                    "GIT_INDEX_FILE": "outer",
+                    "GIT_WORK_TREE": str(ROOT),
+                },
+            ),
+            patch("manage.run") as child,
+        ):
+            collection({"id": "dark-factory"}, "check")
+            env = child.call_args.kwargs.get("env", os.environ)
+            for key in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
+                self.assertNotIn(key, env.keys() & {key})

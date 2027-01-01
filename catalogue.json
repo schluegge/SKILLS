@@ -3,7 +3,7 @@
     {
       "id": "dark-factory",
       "title": "Dark Factory",
-      "version": "2.0.0",
+      "version": "3.0.0-alpha.1",
       "purpose": "Investigate a product idea, recover an existing project, find reusable solutions, build and verify changes, or reconsider a decision.",
       "entry": "run-factory",
       "dependencies": [
@@ -24,6 +24,11 @@
           "Check public release metadata, stage isolated toolchains and bind verification to the environment. New Node profiles use TypeScript's native language server.",
           "Map user behavior, inject test faults, run isolated competing implementations and verify exact integration batches.",
           "Capture friction and propose skill improvements from blind paired experiments. Agent execution requires configured host adapters."
+        ],
+        "3.0.0-alpha.1": [
+          "Install one coordinator for Codex, Cursor or Claude Code. Route 25 capabilities to pinned providers with local fallbacks.",
+          "Schedule bounded proposals, combine independently checked files and replay protected user journeys.",
+          "Keep scoped corrections and issue reports private. Live host and external runner qualification remains open."
         ]
       }
     }

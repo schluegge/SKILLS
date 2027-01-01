@@ -1,0 +1,8 @@
+{
+  "runner": {
+    "actions": {"inspect": ["python3", "-m", "unittest", "discover"]},
+    "calls": 3,
+    "parallel": 2,
+    "expires": 0
+  }
+}
