@@ -1,0 +1,6 @@
+{
+  "key": "inspect-booking",
+  "action": "inspect",
+  "after": [],
+  "input": {"need": "booking"}
+}

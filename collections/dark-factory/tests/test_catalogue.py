@@ -26,7 +26,16 @@ class Skills(unittest.TestCase):
             },
         )
         names = [n for group in manifest.values() for n in group]
-        self.assertEqual(len(names), 84)
+        baseline = json.loads((ROOT / "tests/fixtures/v2-bundles.json").read_text())
+        self.assertEqual(sum(map(len, baseline.values())), 84)
+        for group, original in baseline.items():
+            self.assertTrue(set(original) <= set(manifest[group]))
+        self.assertTrue(
+            set(
+                "operate-runner synthesize-candidates generate-verifier audit-memory triage-feedback qualify-provider".split()
+            )
+            <= set(names)
+        )
         self.assertEqual(len(names), len(set(names)))
         self.assertEqual(set(names), {x.parent.name for x in (ROOT / "skills").glob("*/SKILL.md")})
         for name in names:

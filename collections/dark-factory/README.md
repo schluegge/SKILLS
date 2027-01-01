@@ -1,6 +1,12 @@
 # Dark Factory
 
-84 agent skills in seven independent bundles. Start with a problem, recover ideas from an old repository, scout alternatives, change direction, or deliver a tested local build. The host agent does the reasoning. A Python controller handles operations that must be reproducible.
+90 agent skills in seven independent bundles. Start with a problem, recover ideas from an old repository, scout alternatives, change direction, or deliver a tested local build. The host agent does the reasoning. A Python controller handles operations that must be reproducible.
+
+## Version 3 preview
+
+One coordinator routes 25 capabilities across pinned pstack, Cursor Team Kit, Superpowers, How and Brainmaxxing workflows. The factory keeps control of the goal, grants and verification. Use the complete archive for new projects. The seven smaller profiles remain available. A separate local runner schedules explicitly authorized work. This alpha has no live host certification.
+
+Ask your agent to extract the complete archive and run `python3 dark.pyz setup ROOT --host codex` in it, choosing a dedicated workspace for ROOT. Cursor uses `--host cursor` and Claude Code uses `--host claude`. Open that workspace and use dark-factory. Setup downloads pinned reference material. Reuse an existing cache offline or run local fallback workflows with limited coverage. The [operating guide](GUIDE.md) covers upgrades, trust boundaries, cancellation and recovery.
 
 ## Start with an agent
 
@@ -8,7 +14,7 @@ Extract the complete archive into an empty working directory and open it with yo
 
 > Read AGENTS.md and use run-factory. I built a booking app, but my customers already schedule appointments elsewhere. Find out if I only need reminders. Preserve the old project and show me what would change before you build.
 
-For a workspace that discovers Agent Skills in `.agents/skills`, extract the archive into a new, empty `.agents` directory and point your agent at its AGENTS.md. Keep the directory layout intact. For a single bundle use its own empty directory. Each includes the shared entry points, operating guide, example formats and controller. There is no dependency on another skills package or model provider.
+For direct archive use, keep the directory layout intact. Avoid placing the entire archive in a host skill discovery path. For a single bundle use its own empty directory. Each includes the shared entry points, operating guide, example formats and controller. There is no dependency on another skills package or model provider.
 
 | Bundle | Can finish independently with |
 |---|---|
@@ -53,7 +59,7 @@ New profiles use the built-in server. This fixture establishes basic editor supp
 
 ## Maintainers working from the source archive
 
-Run the following from the source root. The first command builds the standalone Python zip application and the eight skill archives. The second command sets up the matching test toolchain in the ignored .tools directory and creates a disposable example project. Use a fresh path for a new initialization.
+Run the following from the source root. The first command builds the standalone Python zip application and the eight skill archives plus the separate runner. The second command sets up the matching test toolchain in the ignored .tools directory and creates a disposable example project. Use a fresh path for a new initialization.
 
 ```sh
 python3 scripts/package.py
@@ -68,3 +74,11 @@ python3 scripts/smoke.py
 The smoke rehearsal uses a temporary local workspace and fictional research fixtures. The first Python program matches a JavaScript reference on four initial cases. A protected test rejects it when a reminder moves. The rehearsal fixes that failure, checks two local releases, rolls back and attempts a stale release. It never publishes externally.
 
 To recheck an existing setup use `DARK_TOOLS="$PWD/.tools" python3 -m factory --home .smoke/setup preflight --install`. For an existing working tree, run `python3 -m factory --help` for controller commands. Never commit generated environments, research results, credentials or control directories.
+
+## Qualification from source
+
+Build the archives first. Run `python3 scripts/qualify_hosts.py --cache DIR` with a populated setup cache. It checks all routes and repeated installation in disposable roots, reports host versions when available and queries native Codex discovery. Run the synthetic browser exercise with `python3 scripts/probe_ui.py` on a host with Playwright and Chromium. Run `python3 scripts/qualify_runner.py` for the packaged local runner. Supply `--adapters FILE` for other candidates only after vetting the absolute executable arrays in that JSON mapping. These trusted programs receive the runner command line, isolated test homes and synthetic jobs. The harness requires compatible private queue storage for the crash injection case.
+
+Noodle, Agent Orchestrator, Symphony, Temporal and GitHub Agentic Workflows remain candidates. Compare recovery, correct results, resource use, permissions and integration costs on the same workloads before adoption. A missing bridge leaves the candidate unqualified. The preview does not provision external infrastructure.
+
+For each host, require independent live runs covering restart, changed goal, missing provider, repeated feedback, protected verification and revocation. Record the actual versions, prompts, outcomes and redacted receipts privately. Keep preview versions until all three hosts pass and an independent reviewer checks the evidence. Preview tags run checks and packaging only.

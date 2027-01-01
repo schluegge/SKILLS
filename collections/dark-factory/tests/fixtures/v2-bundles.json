@@ -1,0 +1,102 @@
+{
+  "shared": [
+    "init-factory",
+    "preflight",
+    "run-factory",
+    "reconcile-guidance",
+    "challenge-incumbents",
+    "maintain-decisions"
+  ],
+  "harness": [
+    "inspect-environment",
+    "provision-toolchain",
+    "verify-capabilities",
+    "initialize-repository",
+    "configure-automation",
+    "enforce-architecture",
+    "repair-environment",
+    "evaluate-tooling",
+    "check-technology-freshness",
+    "modernize-environment",
+    "compile-rules"
+  ],
+  "discovery": [
+    "interpret-request",
+    "discover-problem",
+    "challenge-assumptions",
+    "investigate-alternatives",
+    "validate-value",
+    "define-goal",
+    "challenge-goal",
+    "explore-pivot",
+    "change-goal",
+    "assess-impact",
+    "restore-goal",
+    "design-from-scratch",
+    "establish-principles",
+    "define-success-metrics"
+  ],
+  "archaeology": [
+    "excavate-repository",
+    "recover-intent",
+    "extract-domain-knowledge",
+    "characterize-behavior",
+    "classify-findings",
+    "reconstruct-specification",
+    "explain-existing-system"
+  ],
+  "intelligence": [
+    "map-problem-space",
+    "scout-solutions",
+    "scout-automation",
+    "scout-repositories",
+    "scout-history",
+    "extract-patterns",
+    "scout-failures",
+    "compare-solutions",
+    "assess-reuse",
+    "scout-reuse-strategies",
+    "map-integration-options",
+    "evaluate-ownership",
+    "choose-reuse-strategy",
+    "evaluate-exit-strategy",
+    "scout-tooling",
+    "scout-substitutes"
+  ],
+  "engineering": [
+    "design-architecture",
+    "plan-execution",
+    "prototype-integration",
+    "capture-behavior",
+    "port-native",
+    "compose-solutions",
+    "build-gap",
+    "diagnose-failure",
+    "manage-divergence",
+    "eliminate-complexity",
+    "compete-implementations"
+  ],
+  "assurance": [
+    "pre-mortem",
+    "design-scenarios",
+    "verify-equivalence",
+    "test-change-parity",
+    "review-quality",
+    "verify-independently",
+    "benchmark-alternatives",
+    "map-user-behavior",
+    "test-the-tests",
+    "review-blind"
+  ],
+  "operations": [
+    "release-or-revert",
+    "track-upstream",
+    "detect-drift",
+    "learn-from-outcomes",
+    "evaluate-skills",
+    "evaluate-migration",
+    "manage-merge-queue",
+    "capture-friction",
+    "improve-factory"
+  ]
+}
