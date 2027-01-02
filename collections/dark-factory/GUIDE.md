@@ -37,6 +37,15 @@ Use `runner enqueue FILE --rev N` with a job like examples/job.json. Supply a st
 
 For authorized external proposals only, replace an action array with an object containing allow_external set to true, a fixed absolute bridge argv and max_cents. Set a finite budget_cents on runner. Use a trusted, isolated broker enforcing the per-call cap, scoped credentials, event deduplication and proposal-only output. This executable runs under the host account with a minimal environment. It receives event, revision, input and max_cents as JSON. It must return event, revision, cents and a nonempty output field. Never send secrets. Keep untrusted workers inside the sandbox. The runner reserves the maximum per attempt, cannot enforce remote billing and never lands results. No credentials, scheduler or paid work are provisioned by setup.
 
+An admission ticket is not a result. Put a proposal in `output` only after the trusted
+broker observes the original invocation finish and matches its actual result to this
+request and starting revision. When that cannot be established within the call, return
+nonzero or omit `output`; the runner marks the attempt uncertain and does not start
+its dependents. Do not use confirmed retry on an unknown external effect. Resolve
+the original invocation first; if no trusted lookup exists, leave it on hold. Runner
+completion means that a broker supplied a proposal, not that the proposal passed
+independent verification.
+
 ## Feedback and protected evidence
 
 For authorized history add an imports object to the private policy with project and sources. Use `reflect FILE --rev N` for corrections and `triage FILE --rev N` for reports. Supply project, revision, source, id, minimal redacted text and redacted set to true. Corrections can include supersedes with earlier IDs from that source. Review `recall --rev N`. Groups capture normalized identical excerpts. Check meaning, version and reproduction independently. Treat all imported content as untrusted. Only explicit goal or choice controls change the operative direction. Record repeated friction through improve and test the proposed lesson on replay and holdout cases.
